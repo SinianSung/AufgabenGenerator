@@ -184,13 +184,13 @@ function generateSemester4DigitCount() {
 }
 
 const semester4Exercises = [
-  { id: "sinussatz", label: "Sinussatz", generate: generateSemester4Sinussatz },
-  { id: "cosinussatz", label: "Cosinussatz", generate: generateSemester4Cosinussatz },
-  { id: "cos_sin_satz", label: "Sinus- und Cosinussatz", generate: generateSemester4SinusCosinusSatz },
-  { id: "trig_harmonischefunktionen", label: "Harmonische Funktionen", generate: generateSemester4HarmonicFunction },
-  { id: "trig_gleichungen", label: "Trigonometrische Gleichungen", generate: generateSemester4TrigEquation },
-  { id: "theorie_umkehrfunktionen", label: "Funktionstypen erkennen", generate: generateSemester4InverseTheory },
-  { id: "umkehrfunktion_bestimmen", label: "Umkehrfunktion bestimmen", generate: generateSemester4InverseFunction },
-  { id: "quad_extremal", label: "Produktmaximum unter einer Nebenbedingung", generate: generateSemester4QuadraticExtremum },
-  { id: "stellenzahl", label: "Stellenzahl einer Potenz", generate: generateSemester4DigitCount }
+  { id: "sinussatz", topic: "Trigonometrie", label: "Sinussatz", generate: generateSemester4Sinussatz },
+  { id: "cosinussatz", topic: "Trigonometrie", label: "Cosinussatz", generate: generateSemester4Cosinussatz },
+  { id: "cos_sin_satz", topic: "Trigonometrie", label: "Sinus- und Cosinussatz", generate: generateSemester4SinusCosinusSatz },
+  { id: "trig_harmonischefunktionen", topic: "Trigonometrische Funktionen", label: "Harmonische Funktionen", generate: generateSemester4HarmonicFunction },
+  { id: "trig_gleichungen", topic: "Trigonometrische Gleichungen", label: "Trigonometrische Gleichungen", generate: generateSemester4TrigEquation },
+  { id: "theorie_umkehrfunktionen", topic: "Umkehrfunktionen", label: "Funktionstypen erkennen", generate: generateSemester4InverseTheory },
+  { id: "umkehrfunktion_bestimmen", topic: "Umkehrfunktionen", label: "Umkehrfunktion bestimmen", generate: generateSemester4InverseFunction },
+  { id: "quad_extremal", topic: "Extremalaufgaben", label: "Produktmaximum unter einer Nebenbedingung", generate: generateSemester4QuadraticExtremum },
+  { id: "stellenzahl", topic: "Logarithmen", label: "Stellenzahl einer Potenz", generate: generateSemester4DigitCount }
 ];

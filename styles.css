@@ -91,6 +91,11 @@ input[type="number"] {
   flex: none;
 }
 
+.topic-selector {
+  width: 220px;
+  flex: none;
+}
+
 .exercise-selector {
   flex: 1;
   min-width: 220px;
@@ -344,6 +349,7 @@ pre {
   }
 
   .semester-selector,
+  .topic-selector,
   .exercise-selector,
   .quantity-control {
     width: 100%;

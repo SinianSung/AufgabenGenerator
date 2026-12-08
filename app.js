@@ -107,6 +107,7 @@ const semesters = [
 ];
 
 const semesterSelector = document.querySelector("#semester-select");
+const topicSelector = document.querySelector("#topic-select");
 const selector = document.querySelector("#exercise-select");
 const exerciseCountInput = document.querySelector("#exercise-count");
 const generateButton = document.querySelector("#generate-button");
@@ -123,16 +124,38 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     semesterSelector.append(option);
   }
 
+  function populateTopicSelector() {
+    if (!topicSelector) return;
+    const semester = semesters.find((item) => item.id === semesterSelector.value);
+    const topics = [...new Set(semester.exercises.map((exercise) => exercise.topic || "Sonstige"))]
+      .sort((a, b) => a.localeCompare(b, "de"));
+    topicSelector.replaceChildren();
+    const allOption = document.createElement("option");
+    allOption.value = "";
+    allOption.textContent = "Alle Themen";
+    topicSelector.append(allOption);
+    for (const topic of topics) {
+      const option = document.createElement("option");
+      option.value = topic;
+      option.textContent = topic;
+      topicSelector.append(option);
+    }
+  }
+
   function populateExerciseSelector() {
     const semester = semesters.find((item) => item.id === semesterSelector.value);
     selector.replaceChildren();
-    for (const exercise of semester.exercises) {
+    const selectedTopic = topicSelector?.value || "";
+    const exercises = semester.exercises.filter((exercise) =>
+      !selectedTopic || (exercise.topic || "Sonstige") === selectedTopic
+    );
+    for (const exercise of exercises) {
       const option = document.createElement("option");
       option.value = exercise.id;
       option.textContent = exercise.label;
       selector.append(option);
     }
-    generateButton.disabled = semester.exercises.length === 0;
+    generateButton.disabled = exercises.length === 0;
   }
 
   function generateSelectedExercise() {
@@ -222,11 +245,17 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     window.print();
   });
   semesterSelector.addEventListener("change", () => {
+    populateTopicSelector();
+    populateExerciseSelector();
+    generateSelectedExercise();
+  });
+  topicSelector?.addEventListener("change", () => {
     populateExerciseSelector();
     generateSelectedExercise();
   });
   selector.addEventListener("change", generateSelectedExercise);
   exerciseCountInput.addEventListener("change", generateSelectedExercise);
+  populateTopicSelector();
   populateExerciseSelector();
   generateSelectedExercise();
 }

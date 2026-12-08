@@ -208,17 +208,17 @@ function generateSemester5DivisibilityProbability() {
 }
 
 const semester5Exercises = [
-  { id: "zerstauber", label: "Tröpfchen im Zerstäuber", generate: generateSemester5Atomizer },
-  { id: "gartenweg", label: "Kies für einen Gartenweg", generate: generateSemester5GardenPath },
-  { id: "pyramide", label: "Fünfseitige Pyramide", generate: generateSemester5PentagonalPyramid },
-  { id: "regentonne", label: "Regentonne", generate: generateSemester5RainBarrel },
-  { id: "geraderkegel", label: "Gerader Kegel", generate: generateSemester5Cone },
-  { id: "kegelstumpf", label: "Kegelstumpf", generate: generateSemester5Frustum },
-  { id: "kegelmantel", label: "Kegelmantel", generate: generateSemester5ConeMantle },
-  { id: "zweikugeln", label: "Zwei sich berührende Kugeln", generate: generateSemester5TwoSpheres },
-  { id: "urne_einfach", label: "Ziehen ohne Zurücklegen", generate: generateSemester5UrnWithoutReplacement },
-  { id: "vierfeldertafel", label: "Vierfeldertafel", generate: generateSemester5FourFieldTable },
-  { id: "bayes", label: "Satz von Bayes", generate: generateSemester5Bayes },
-  { id: "stochastisch_unabhaengig", label: "Stochastisch unabhängige Ereignisse", generate: generateSemester5IndependentEvents },
-  { id: "aufgabe_teilbarkeit", label: "Teilbarkeitswahrscheinlichkeit", generate: generateSemester5DivisibilityProbability }
+  { id: "zerstauber", topic: "Stereometrie", label: "Tröpfchen im Zerstäuber", generate: generateSemester5Atomizer },
+  { id: "gartenweg", topic: "Stereometrie", label: "Kies für einen Gartenweg", generate: generateSemester5GardenPath },
+  { id: "pyramide", topic: "Stereometrie", label: "Fünfseitige Pyramide", generate: generateSemester5PentagonalPyramid },
+  { id: "regentonne", topic: "Stereometrie", label: "Regentonne", generate: generateSemester5RainBarrel },
+  { id: "geraderkegel", topic: "Stereometrie", label: "Gerader Kegel", generate: generateSemester5Cone },
+  { id: "kegelstumpf", topic: "Stereometrie", label: "Kegelstumpf", generate: generateSemester5Frustum },
+  { id: "kegelmantel", topic: "Stereometrie", label: "Kegelmantel", generate: generateSemester5ConeMantle },
+  { id: "zweikugeln", topic: "Stereometrie", label: "Zwei sich berührende Kugeln", generate: generateSemester5TwoSpheres },
+  { id: "urne_einfach", topic: "Wahrscheinlichkeit", label: "Ziehen ohne Zurücklegen", generate: generateSemester5UrnWithoutReplacement },
+  { id: "vierfeldertafel", topic: "Wahrscheinlichkeit", label: "Vierfeldertafel", generate: generateSemester5FourFieldTable },
+  { id: "bayes", topic: "Wahrscheinlichkeit", label: "Satz von Bayes", generate: generateSemester5Bayes },
+  { id: "stochastisch_unabhaengig", topic: "Wahrscheinlichkeit", label: "Stochastisch unabhängige Ereignisse", generate: generateSemester5IndependentEvents },
+  { id: "aufgabe_teilbarkeit", topic: "Wahrscheinlichkeit", label: "Teilbarkeitswahrscheinlichkeit", generate: generateSemester5DivisibilityProbability }
 ];

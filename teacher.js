@@ -7,11 +7,33 @@ const teacherOutput = document.querySelector("#teacher-output");
 function populateTeacherExerciseSelector() {
   const semester = semesters.find((item) => item.id === semesterSelector.value);
   selector.replaceChildren();
-  for (const exercise of semester.exercises) {
+  const selectedTopic = topicSelector?.value || "";
+  const exercises = semester.exercises.filter((exercise) =>
+    !selectedTopic || (exercise.topic || "Sonstige") === selectedTopic
+  );
+  for (const exercise of exercises) {
     const option = document.createElement("option");
     option.value = exercise.id;
     option.textContent = exercise.label;
     selector.append(option);
+  }
+}
+
+function populateTeacherTopicSelector() {
+  if (!topicSelector) return;
+  const semester = semesters.find((item) => item.id === semesterSelector.value);
+  const topics = [...new Set(semester.exercises.map((exercise) => exercise.topic || "Sonstige"))]
+    .sort((a, b) => a.localeCompare(b, "de"));
+  topicSelector.replaceChildren();
+  const allOption = document.createElement("option");
+  allOption.value = "";
+  allOption.textContent = "Alle Themen";
+  topicSelector.append(allOption);
+  for (const topic of topics) {
+    const option = document.createElement("option");
+    option.value = topic;
+    option.textContent = topic;
+    topicSelector.append(option);
   }
 }
 
@@ -120,6 +142,11 @@ for (const semester of semesters) {
   semesterSelector.append(option);
 }
 
+populateTeacherTopicSelector();
 populateTeacherExerciseSelector();
-semesterSelector.addEventListener("change", populateTeacherExerciseSelector);
+semesterSelector.addEventListener("change", () => {
+  populateTeacherTopicSelector();
+  populateTeacherExerciseSelector();
+});
+topicSelector?.addEventListener("change", populateTeacherExerciseSelector);
 teacherPdfButton.addEventListener("click", generateTeacherDocument);

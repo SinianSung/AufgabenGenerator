@@ -282,7 +282,7 @@ function generateSemester3QuadraticComplete() {
   while (x2 === x1) x2 = randomInt(-5, 10);
   const a = pick([-1, -2, -3, 1, 2, 3, 4, 5, 6, 7]);
   const exercise = cleanSigns(`$${a}\\cdot x^2+${-(x1 + x2) * a}x+${x1 * x2 * a}=0$`);
-  return [exercise, `$x_1=${x1},\\ x_2=${x2}$`];
+  return [exercise, `$x_1=${x1}, x_2=${x2}$`];
 }
 
 function generateSemester3QuadraticFormula() {
@@ -316,18 +316,18 @@ function generateSemester3BinomEquation() {
 }
 
 const semester3Exercises = [
-  { id: "generate_kreisaufgaben", label: "Kreisberechnungen", generate: generateKreisaufgaben },
-  { id: "generate_wurzelgleichungen", label: "Wurzelgleichungen", generate: generateWurzelgleichungen },
-  { id: "lineare_substitution_gleichungen", label: "Gleichungen mit linearer Substitution", generate: lineareSubstitutionGleichungen },
-  { id: "biquadratische_gleichungen", label: "Biquadratische Gleichungen", generate: biquadratischeGleichungen },
-  { id: "dreipunkte_parabel", label: "Parabel durch drei Punkte", generate: dreipunkteParabel },
-  { id: "scheitelpunktsform_skizzieren", label: "Skizzieren in Scheitelpunktform", generate: scheitelpunktsformSkizzieren },
-  { id: "nullpunktsform_skizzieren", label: "Skizzieren in Nullstellenform", generate: nullpunktsformSkizzieren },
-  { id: "wortparabel", label: "Parabel-Worträtsel", generate: wordParabola },
-  { id: "parabel_challenge", label: "Parabelaufgabe", generate: parabelChallenge },
-  { id: "3_03_quadratisches_erganzen_wert", label: "Quadratisches Ergänzen – Wert", generate: generateSemester3QuadraticCompleteValue },
-  { id: "3_04_quadratisch_erganzen", label: "Quadratisches Ergänzen – Gleichung lösen", generate: generateSemester3QuadraticComplete },
-  { id: "3_05_quadratische_gleichungen", label: "Quadratische Gleichungen", generate: generateSemester3QuadraticFormula },
-  { id: "3_02_binom_gleichungen", label: "Binom-Gleichungen", generate: generateSemester3BinomEquation },
-  { id: "additionsverfahren", label: "Lineares Gleichungssystem mit Additionsverfahren lösen", generate: additionsverfahren }
+  { id: "generate_kreisaufgaben", topic: "Geometrie", label: "Kreisberechnungen", generate: generateKreisaufgaben },
+  { id: "generate_wurzelgleichungen", topic: "Gleichungen", label: "Wurzelgleichungen", generate: generateWurzelgleichungen },
+  { id: "lineare_substitution_gleichungen", topic: "Gleichungen", label: "Gleichungen mit linearer Substitution", generate: lineareSubstitutionGleichungen },
+  { id: "biquadratische_gleichungen", topic: "Gleichungen", label: "Biquadratische Gleichungen", generate: biquadratischeGleichungen },
+  { id: "dreipunkte_parabel", topic: "Quadratische Funktionen", label: "Parabel durch drei Punkte", generate: dreipunkteParabel },
+  { id: "scheitelpunktsform_skizzieren", topic: "Quadratische Funktionen", label: "Skizzieren in Scheitelpunktform", generate: scheitelpunktsformSkizzieren },
+  { id: "nullpunktsform_skizzieren", topic: "Quadratische Funktionen", label: "Skizzieren in Nullstellenform", generate: nullpunktsformSkizzieren },
+  { id: "wortparabel", topic: "Quadratische Funktionen", label: "Parabel-Worträtsel", generate: wordParabola },
+  { id: "parabel_challenge", topic: "Quadratische Funktionen", label: "Parabelaufgabe", generate: parabelChallenge },
+  { id: "3_03_quadratisches_erganzen_wert", topic: "Quadratische Gleichungen", label: "Quadratisches Ergänzen – Wert", generate: generateSemester3QuadraticCompleteValue },
+  { id: "3_04_quadratisch_erganzen", topic: "Quadratische Gleichungen", label: "Quadratisches Ergänzen – Gleichung lösen", generate: generateSemester3QuadraticComplete },
+  { id: "3_05_quadratische_gleichungen", topic: "Quadratische Gleichungen", label: "Quadratische Gleichungen", generate: generateSemester3QuadraticFormula },
+  { id: "3_02_binom_gleichungen", topic: "Quadratische Gleichungen", label: "Binom-Gleichungen", generate: generateSemester3BinomEquation },
+  { id: "additionsverfahren", topic: "Gleichungssysteme", label: "Lineares Gleichungssystem mit Additionsverfahren lösen", generate: additionsverfahren }
 ];
