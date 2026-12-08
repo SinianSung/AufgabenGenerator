@@ -1,0 +1,232 @@
+"use strict";
+
+const pick = (items) => items[randomInt(0, items.length - 1)];
+
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function randomNonzero(min, max) {
+  let value = 0;
+  while (value === 0) value = randomInt(min, max);
+  return value;
+}
+
+function gcd(a, b) {
+  a = Math.abs(Math.trunc(a));
+  b = Math.abs(Math.trunc(b));
+  while (b !== 0) [a, b] = [b, a % b];
+  return a;
+}
+
+function simplifyFraction(a, b) {
+  const divisor = gcd(a, b);
+  const reducedB = b / divisor;
+  const reducedA = a / divisor;
+  const sign = reducedA * reducedB < 0 ? "-" : "";
+
+  if (Math.abs(reducedB) === 1) {
+    return Number.isInteger(reducedA) ? `${reducedA}.0` : String(reducedA);
+  }
+  return `${sign}\\frac{${Math.abs(reducedA)}}{${Math.abs(reducedB)}}`;
+}
+
+function formatRational(value) {
+  for (const denominator of [1, 2, 3, 4]) {
+    const numerator = Math.round(value * denominator);
+    if (Math.abs(value - numerator / denominator) < 1e-10) {
+      return denominator === 1 ? String(numerator) : simplifyFraction(numerator, denominator);
+    }
+  }
+  return String(value);
+}
+
+function fixed(value, places) {
+  return Number(value).toFixed(places);
+}
+
+function cleanSigns(text) {
+  return text.replaceAll("+-", "-");
+}
+
+function domainForLinearRadicand(a, b) {
+  const boundary = simplifyFraction(-b, a);
+  if ((-b / a < 0 && b >= 0) || (-b / a > 0 && b < 0)) return `$[${boundary},\\infty[$`;
+  if ((-b / a < 0 && b < 0) || (-b / a > 0 && b >= 0)) return `$]-\\infty,${boundary}]$`;
+  return "$WTF$";
+}
+
+function biquadraticRootsResult(u, negativeB, discriminant, denominator, sign) {
+  let result = "";
+  if (u >= 0) {
+    const root = Math.sqrt(u);
+    result += `$x_1 = \\sqrt{\\frac{${negativeB}${sign}\\sqrt{D}}{${denominator}}} = ${fixed(root, 3)}$, `;
+    result += `$x_2 = -\\sqrt{\\frac{${negativeB}${sign}\\sqrt{D}}{${denominator}}} = ${fixed(-root, 3)}$, `;
+  } else {
+    result += "keine reelle Lösung, ";
+  }
+  return result;
+}
+
+const parabolaCoefficients = [
+  -1 / 2, 1 / 2, 1 / 4, -1 / 4, 1 / 3, -1, 3, 1, -1, 2 / 3,
+  -2 / 3, 3 / 4, -3 / 4, 1, 1, 2, 2, -2, -1
+];
+
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i -= 1) {
+    const j = randomInt(0, i);
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+}
+
+function scheitelpunktStandard([u, v]) {
+  const a = Number((pick([1 / 4, 1 / 3, 1 / 2, 3 / 4, 1, 3 / 2, 2, 3]) * pick([-1, 1])).toFixed(5));
+  const c = Number((a * u ** 2 + v).toFixed(5));
+  const b = Number((-2 * a * u).toFixed(5));
+  const signB = b < 0 ? "-" : "+";
+  const signC = c < 0 ? "-" : "+";
+  return `$${a}x^2 ${signB}${Math.abs(b)}x${signC}${Math.abs(c)}$`;
+}
+
+function nullstellenStandard([x1, x2]) {
+  const a = Number((pick([1 / 4, 1 / 3, 1 / 2, 3 / 4, 1, 3 / 2, 2, 3]) * pick([-1, 1])).toFixed(5));
+  const c = Number((a * x1 * x2).toFixed(5));
+  const b = Number((-a * (x1 + x2)).toFixed(5));
+  const signB = b < 0 ? "-" : "+";
+  const signC = c < 0 ? "-" : "+";
+  return `${a}x^2 ${signB}${Math.abs(b)}x${signC}${Math.abs(c)}`;
+}
+
+const semesters = [
+  { id: "semester1", label: "Semester 1", exercises: semester1Exercises },
+  { id: "semester2", label: "Semester 2", exercises: semester2Exercises },
+  { id: "semester3", label: "Semester 3", exercises: semester3Exercises },
+  { id: "semester4", label: "Semester 4", exercises: semester4Exercises },
+  { id: "semester5", label: "Semester 5", exercises: semester5Exercises }
+];
+
+const semesterSelector = document.querySelector("#semester-select");
+const selector = document.querySelector("#exercise-select");
+const exerciseCountInput = document.querySelector("#exercise-count");
+const generateButton = document.querySelector("#generate-button");
+const pdfButton = document.querySelector("#pdf-button");
+const outputsContainer = document.querySelector("#outputs-container");
+const printResultsContainer = document.querySelector("#print-results");
+const status = document.querySelector("#status");
+
+if (semesterSelector && selector && exerciseCountInput && generateButton && pdfButton && outputsContainer && printResultsContainer && status) {
+  for (const semester of semesters) {
+    const option = document.createElement("option");
+    option.value = semester.id;
+    option.textContent = semester.label;
+    semesterSelector.append(option);
+  }
+
+  function populateExerciseSelector() {
+    const semester = semesters.find((item) => item.id === semesterSelector.value);
+    selector.replaceChildren();
+    for (const exercise of semester.exercises) {
+      const option = document.createElement("option");
+      option.value = exercise.id;
+      option.textContent = exercise.label;
+      selector.append(option);
+    }
+    generateButton.disabled = semester.exercises.length === 0;
+  }
+
+  function generateSelectedExercise() {
+    const count = getExerciseCount();
+    if (count === null) return;
+
+    try {
+      const generatedOutputs = document.createDocumentFragment();
+      const semester = semesters.find((item) => item.id === semesterSelector.value);
+      const selectedExercise = semester.exercises.find((item) => item.id === selector.value);
+      if (!selectedExercise) throw new Error("No exercise selected for this semester.");
+      for (let index = 0; index < count; index += 1) {
+        const generated = selectedExercise.generate();
+        generatedOutputs.append(createExerciseOutput(index + 1, generated[0], generated[1]));
+      }
+      outputsContainer.replaceChildren(generatedOutputs);
+      status.textContent = "";
+    } catch (error) {
+      outputsContainer.replaceChildren();
+      status.textContent = `Could not generate the exercise: ${error.message}`;
+      console.error(error);
+    }
+  }
+
+  function getExerciseCount() {
+    const count = Number(exerciseCountInput.value);
+    if (!exerciseCountInput.checkValidity() || !Number.isInteger(count)) {
+      status.textContent = "Enter a whole number from 1 to 10.";
+      exerciseCountInput.focus();
+      return null;
+    }
+    return count;
+  }
+
+  function createExerciseOutput(number, exercise, result) {
+    const outputPair = document.createDocumentFragment();
+    const exerciseCard = document.createElement("article");
+    exerciseCard.className = "output-card exercise-card";
+    const exerciseHeading = document.createElement("h2");
+    exerciseHeading.textContent = `Exercise ${number}`;
+    const exerciseContent = document.createElement("div");
+    exerciseContent.className = "rendered-output";
+    renderMarkdown(exerciseContent, exercise);
+    exerciseCard.append(exerciseHeading, exerciseContent, createMarkdownSource(exercise));
+
+    const resultFoldout = document.createElement("details");
+    resultFoldout.className = "result-foldout";
+    const resultSummary = document.createElement("summary");
+    resultSummary.textContent = `Lösung ${number}`;
+    const resultCard = document.createElement("article");
+    resultCard.className = "output-card result-card";
+    const resultHeading = document.createElement("h2");
+    resultHeading.textContent = `Result ${number}`;
+    const resultContent = document.createElement("div");
+    resultContent.className = "rendered-output";
+    renderMarkdown(resultContent, result);
+    resultCard.append(resultHeading, resultContent, createMarkdownSource(result));
+    resultFoldout.append(resultSummary, resultCard);
+
+    outputPair.append(exerciseCard, resultFoldout);
+    return outputPair;
+  }
+
+  function createMarkdownSource(source) {
+    const details = document.createElement("details");
+    details.className = "markdown-source";
+    const summary = document.createElement("summary");
+    summary.textContent = "Markdown source";
+    const pre = document.createElement("pre");
+    pre.textContent = source;
+    details.append(summary, pre);
+    return details;
+  }
+
+  generateButton.addEventListener("click", generateSelectedExercise);
+  pdfButton.addEventListener("click", () => {
+    if (getExerciseCount() === null) return;
+    const resultsHeading = document.createElement("h1");
+    resultsHeading.textContent = "Results";
+    printResultsContainer.replaceChildren(resultsHeading);
+    for (const resultCard of outputsContainer.querySelectorAll(".result-card")) {
+      printResultsContainer.append(resultCard.cloneNode(true));
+    }
+    window.addEventListener("afterprint", () => {
+      printResultsContainer.replaceChildren();
+    }, { once: true });
+    window.print();
+  });
+  semesterSelector.addEventListener("change", () => {
+    populateExerciseSelector();
+    generateSelectedExercise();
+  });
+  selector.addEventListener("change", generateSelectedExercise);
+  exerciseCountInput.addEventListener("change", generateSelectedExercise);
+  populateExerciseSelector();
+  generateSelectedExercise();
+}

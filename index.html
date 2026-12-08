@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mathematics exercise tester</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="markdown.js"></script>
+  <script defer src="semester1.js"></script>
+  <script defer src="semester2.js"></script>
+  <script defer src="semester3.js"></script>
+  <script defer src="semester4.js"></script>
+  <script defer src="semester5.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Mathematik · Aufgaben-Generator</p>
+      <h1>Aufgaben-Generator</h1>
+      <p class="intro"><a href="teacher.html">Teacher page</a>.</p>
+    </header>
+    
+    <section class="controls" aria-label="Exercise controls">
+      <div class="control-row">
+        <div class="semester-selector">
+          <label for="semester-select">Semester</label>
+          <select id="semester-select"></select>
+        </div>
+        <div class="exercise-selector">
+          <label for="exercise-select">Exercise</label>
+          <select id="exercise-select"></select>
+        </div>
+        <div class="quantity-control">
+          <label for="exercise-count">Number of exercises</label>
+          <input id="exercise-count" type="number" min="1" max="10" step="1" value="1" required>
+        </div>
+        <button id="generate-button" type="button">Generate</button>
+        <button id="pdf-button" type="button" title="Choose Save as PDF in the print dialog">Save as PDF</button>
+        <p class="pdf-help">PDF export uses your browser's print dialog. If you're using the VS Code preview and no dialog opens, open index.html in Chrome or Edge, then choose Save as PDF.</p>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="outputs-container" class="outputs" aria-label="Generated output"></section>
+    <section id="print-results" class="print-results" aria-label="Results for printing"></section>
+  </main>
+</body>
+</html>

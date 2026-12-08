@@ -1,0 +1,16 @@
+semester,exercise_id,label,reason
+Semester 1,1_16_vereinfachen_einsetzen,Term vereinfachen und einsetzen,"Requires SymPy for symbolic expansion and substitution."
+Semester 1,1_17_polynomdivision,Polynomdivision,Uses NumPy polynomial arithmetic.
+Semester 1,1_38_wurzelbrueche_schwer,Schwere Wurzelbrüche,"Requires SymPy to expand and format radical expressions."
+Semester 1,generate_binom_brueche_kuerzen,Binombrüche kürzen,The Python generator is unfinished and returns no exercise.
+Semester 1,intervallrechnen,Intervallrechnen,The Python function only calculates unused values and returns no exercise.
+Semester 1,1_60_strahlensatz2,Strahlensatz 2,The Python generator returns an empty solution.
+Semester 1,streckungsfaktor,Streckungsfaktor,The Python generator returns an unfinished prompt and empty solution.
+Semester 1,streckungsaufgabe,Streckungsaufgabe,The Python generator contains only pass and has no output.
+Semester 1,gewichtsmaximum,Gewichtsmaximum,"The Python generator has missing data for most cases and a placeholder solution."
+Semester 2,generate_draw_linfunction,Lineare Funktionen zeichnen,Creates graph images with matplotlib and numpy.
+Semester 2,funktionstypen,Funktionstypen erkennen,The Python function only defines examples and returns no exercise/result pair.
+Semester 4,tangente_parabel,Tangente an Parabel,The Python generator is unfinished and returns no exercise/result pair.
+Semester 4,fehlersuche_logarithmen,Logarithmen-Fehlersuche,"The Python generator's solution is only a placeholder."
+Semester 5,read_exponential,Exponentialfunktion ablesen,Requires Matplotlib and NumPy to generate and save a graph image.
+Semester 5,read_logarithm,Logarithmusfunktion ablesen,Requires Matplotlib and NumPy to generate and save a graph image.
