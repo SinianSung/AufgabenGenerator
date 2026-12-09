@@ -845,10 +845,10 @@ function generateSemester7PlaneTracePoints() {
 }
 
 const semester7Exercises = [
-  { id: "generate_kurvendiskussion_exp", topic: "Differentialrechnung", label: "Kurvendiskussion einer Exponentialfunktion", generate: generateSemester7CurveSketchExp },
-  { id: "generate_ableitung_tangente", topic: "Differentialrechnung", label: "Tangentengleichungen", generate: generateSemester7Tangent },
-  { id: "steigung_bestimmen", topic: "Differentialrechnung", label: "Stellen mit gegebener Steigung", generate: generateSemester7SlopePosition },
-  { id: "gebrochenrational_definitionsbereich", topic: "Gebrochenrationale Funktionen", label: "Definitionsbereich und Nullstellen", generate: generateSemester7RationalDomain },
+  { id: "generate_kurvendiskussion_exp", topic: "Anwendungen Differentialrechnungen", label: "Kurvendiskussion einer Exponentialfunktion", generate: generateSemester7CurveSketchExp },
+  { id: "generate_ableitung_tangente", topic: "Grundlagen Differentialrechnungen", label: "Tangentengleichungen", generate: generateSemester7Tangent },
+  { id: "steigung_bestimmen", topic: "Grundlagen Differentialrechnungen", label: "Stellen mit gegebener Steigung", generate: generateSemester7SlopePosition },
+  { id: "gebrochenrational_definitionsbereich", topic: "Ausbau Differentialrechnung", label: "Definitionsbereich und Nullstellen", generate: generateSemester7RationalDomain },
   { id: "riemannsumme", topic: "Integralrechnung", label: "Ober- und Untersummen", generate: generateSemester7RiemannSum },
   { id: "generate_stammfunktion", topic: "Integralrechnung", label: "Stammfunktion durch einen Punkt", generate: generateSemester7Antiderivative },
   { id: "generate_bestimmtes_integral", topic: "Integralrechnung", label: "Bestimmtes Integral", generate: generateSemester7DefiniteIntegral },

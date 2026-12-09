@@ -10,9 +10,7 @@ function populateTeacherExerciseSelector() {
   const semester = semesters.find((item) => item.id === semesterSelector.value);
   selector.replaceChildren();
   const selectedTopic = topicSelector?.value || "";
-  const exercises = semester.exercises.filter((exercise) =>
-    !selectedTopic || (exercise.topic || "Sonstige") === selectedTopic
-  ).sort((a, b) => a.label.localeCompare(b.label, "de", { numeric: true }));
+  const exercises = semesterExercisesInOrder(semester, selectedTopic);
   for (const exercise of exercises) {
     const option = document.createElement("option");
     option.value = exercise.id;
@@ -24,8 +22,7 @@ function populateTeacherExerciseSelector() {
 function populateTeacherTopicSelector() {
   if (!topicSelector) return;
   const semester = semesters.find((item) => item.id === semesterSelector.value);
-  const topics = [...new Set(semester.exercises.map((exercise) => exercise.topic || "Sonstige"))]
-    .sort((a, b) => a.localeCompare(b, "de"));
+  const topics = semester.topics;
   topicSelector.replaceChildren();
   const allOption = document.createElement("option");
   allOption.value = "";
