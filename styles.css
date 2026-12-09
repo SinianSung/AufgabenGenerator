@@ -272,6 +272,26 @@ input[type="number"]:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.exercise-image-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 30%);
+  align-items: center;
+  gap: 24px;
+}
+
+.exercise-image-text {
+  min-width: 0;
+}
+
+.exercise-illustration {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 220px;
+  justify-self: end;
+  object-fit: contain;
+}
+
 .rendered-output p {
   margin-bottom: 0.8em;
 }
@@ -339,6 +359,15 @@ pre {
 @media (max-width: 700px) {
   .page {
     padding: 30px 0;
+  }
+
+  .exercise-image-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .exercise-illustration {
+    max-width: 260px;
+    justify-self: center;
   }
 }
 

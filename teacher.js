@@ -60,7 +60,7 @@ function createTeacherDocument(students, selectedExercise, exerciseCount) {
       exerciseHeading.textContent = `Exercise ${exerciseIndex + 1}`;
       const content = document.createElement("div");
       content.className = "rendered-output";
-      renderMarkdown(content, exercise);
+      renderMarkdown(content, exercise, selectedExercise.image);
       exerciseArticle.append(exerciseHeading, content);
       sheet.append(exerciseArticle);
     });

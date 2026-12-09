@@ -14,3 +14,7 @@ Semester 4,tangente_parabel,Tangente an Parabel,The Python generator is unfinish
 Semester 4,fehlersuche_logarithmen,Logarithmen-Fehlersuche,"The Python generator's solution is only a placeholder."
 Semester 5,read_exponential,Exponentialfunktion ablesen,Requires Matplotlib and NumPy to generate and save a graph image.
 Semester 5,read_logarithm,Logarithmusfunktion ablesen,Requires Matplotlib and NumPy to generate and save a graph image.
+Semester 7,aufgabe_ortsvektoren,Ortsvektoren,The Python function is unfinished and returns no exercise/result pair.
+Semester 7,lagebeziehung_gerade,Lagebeziehung zweier Geraden,"The Python function is unfinished (only one case, only prints) and returns no exercise/result pair."
+Semester 7,parallelepiped,Parallelepiped,The Python function only prints values and returns empty strings.
+Semester 8,binomial_urne,Binomialverteilung (Urne),"The Python generator's solution is only a placeholder; the working binomialaufgabe was converted instead."

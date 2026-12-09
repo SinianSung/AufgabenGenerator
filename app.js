@@ -103,7 +103,10 @@ const semesters = [
   { id: "semester2", label: "Semester 2", exercises: semester2Exercises },
   { id: "semester3", label: "Semester 3", exercises: semester3Exercises },
   { id: "semester4", label: "Semester 4", exercises: semester4Exercises },
-  { id: "semester5", label: "Semester 5", exercises: semester5Exercises }
+  { id: "semester5", label: "Semester 5", exercises: semester5Exercises },
+  { id: "semester6", label: "Semester 6", exercises: semester6Exercises },
+  { id: "semester7", label: "Semester 7", exercises: semester7Exercises },
+  { id: "semester8", label: "Semester 8", exercises: semester8Exercises }
 ];
 
 const semesterSelector = document.querySelector("#semester-select");
@@ -169,7 +172,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
       if (!selectedExercise) throw new Error("No exercise selected for this semester.");
       for (let index = 0; index < count; index += 1) {
         const generated = selectedExercise.generate();
-        generatedOutputs.append(createExerciseOutput(index + 1, generated[0], generated[1]));
+        generatedOutputs.append(createExerciseOutput(index + 1, generated[0], generated[1], selectedExercise.image));
       }
       outputsContainer.replaceChildren(generatedOutputs);
       status.textContent = "";
@@ -190,7 +193,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     return count;
   }
 
-  function createExerciseOutput(number, exercise, result) {
+  function createExerciseOutput(number, exercise, result, image) {
     const outputPair = document.createDocumentFragment();
     const exerciseCard = document.createElement("article");
     exerciseCard.className = "output-card exercise-card";
@@ -198,7 +201,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     exerciseHeading.textContent = `Exercise ${number}`;
     const exerciseContent = document.createElement("div");
     exerciseContent.className = "rendered-output";
-    renderMarkdown(exerciseContent, exercise);
+    renderMarkdown(exerciseContent, exercise, image);
     exerciseCard.append(exerciseHeading, exerciseContent, createMarkdownSource(exercise));
 
     const resultFoldout = document.createElement("details");

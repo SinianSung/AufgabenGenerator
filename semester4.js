@@ -184,13 +184,13 @@ function generateSemester4DigitCount() {
 }
 
 const semester4Exercises = [
-  { id: "sinussatz", topic: "Trigonometrie", label: "Sinussatz", generate: generateSemester4Sinussatz },
-  { id: "cosinussatz", topic: "Trigonometrie", label: "Cosinussatz", generate: generateSemester4Cosinussatz },
-  { id: "cos_sin_satz", topic: "Trigonometrie", label: "Sinus- und Cosinussatz", generate: generateSemester4SinusCosinusSatz },
-  { id: "trig_harmonischefunktionen", topic: "Trigonometrische Funktionen", label: "Harmonische Funktionen", generate: generateSemester4HarmonicFunction },
-  { id: "trig_gleichungen", topic: "Trigonometrische Gleichungen", label: "Trigonometrische Gleichungen", generate: generateSemester4TrigEquation },
+  { id: "sinussatz", topic: "Trigonometrie II", label: "Sinussatz", generate: generateSemester4Sinussatz },
+  { id: "cosinussatz", topic: "Trigonometrie II", label: "Cosinussatz", generate: generateSemester4Cosinussatz },
+  { id: "cos_sin_satz", topic: "Trigonometrie II", label: "Sinus- und Cosinussatz", generate: generateSemester4SinusCosinusSatz },
+  { id: "trig_harmonischefunktionen", topic: "Trigonometrie II", label: "Harmonische Funktionen", generate: generateSemester4HarmonicFunction },
+  { id: "trig_gleichungen", topic: "Trigonometrie II", label: "Trigonometrische Gleichungen", generate: generateSemester4TrigEquation },
   { id: "theorie_umkehrfunktionen", topic: "Umkehrfunktionen", label: "Funktionstypen erkennen", generate: generateSemester4InverseTheory },
   { id: "umkehrfunktion_bestimmen", topic: "Umkehrfunktionen", label: "Umkehrfunktion bestimmen", generate: generateSemester4InverseFunction },
   { id: "quad_extremal", topic: "Extremalaufgaben", label: "Produktmaximum unter einer Nebenbedingung", generate: generateSemester4QuadraticExtremum },
-  { id: "stellenzahl", topic: "Logarithmen", label: "Stellenzahl einer Potenz", generate: generateSemester4DigitCount }
+  { id: "stellenzahl", topic: "Logarithmen und Exponentialgleichungen", label: "Stellenzahl einer Potenz", generate: generateSemester4DigitCount }
 ];

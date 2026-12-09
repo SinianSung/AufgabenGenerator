@@ -316,10 +316,10 @@ function generateSemester3BinomEquation() {
 }
 
 const semester3Exercises = [
-  { id: "generate_kreisaufgaben", topic: "Geometrie", label: "Kreisberechnungen", generate: generateKreisaufgaben },
-  { id: "generate_wurzelgleichungen", topic: "Gleichungen", label: "Wurzelgleichungen", generate: generateWurzelgleichungen },
-  { id: "lineare_substitution_gleichungen", topic: "Gleichungen", label: "Gleichungen mit linearer Substitution", generate: lineareSubstitutionGleichungen },
-  { id: "biquadratische_gleichungen", topic: "Gleichungen", label: "Biquadratische Gleichungen", generate: biquadratischeGleichungen },
+  { id: "generate_kreisaufgaben", topic: "Kreisgeometrie", label: "Kreisberechnungen", generate: generateKreisaufgaben },
+  { id: "generate_wurzelgleichungen", topic: "quadratische Gleichungen", label: "Wurzelgleichungen", generate: generateWurzelgleichungen },
+  { id: "lineare_substitution_gleichungen", topic: "quadratische Gleichungen", label: "Gleichungen mit linearer Substitution", generate: lineareSubstitutionGleichungen },
+  { id: "biquadratische_gleichungen", topic: "quadratische Gleichungen", label: "Biquadratische Gleichungen", generate: biquadratischeGleichungen },
   { id: "dreipunkte_parabel", topic: "Quadratische Funktionen", label: "Parabel durch drei Punkte", generate: dreipunkteParabel },
   { id: "scheitelpunktsform_skizzieren", topic: "Quadratische Funktionen", label: "Skizzieren in Scheitelpunktform", generate: scheitelpunktsformSkizzieren },
   { id: "nullpunktsform_skizzieren", topic: "Quadratische Funktionen", label: "Skizzieren in Nullstellenform", generate: nullpunktsformSkizzieren },

@@ -2,8 +2,22 @@
 
 const mathMlNamespace = "http://www.w3.org/1998/Math/MathML";
 
-function renderMarkdown(container, source) {
+function renderMarkdown(container, source, image = null) {
   container.replaceChildren();
+  let outputContainer = container;
+  if (image) {
+    const layout = document.createElement("div");
+    layout.className = "exercise-image-layout";
+    const text = document.createElement("div");
+    text.className = "exercise-image-text";
+    const illustration = document.createElement("img");
+    illustration.className = "exercise-illustration";
+    illustration.src = image.src;
+    illustration.alt = image.alt;
+    layout.append(text, illustration);
+    container.append(layout);
+    outputContainer = text;
+  }
   const lines = source.split(/\r?\n/);
   let index = 0;
 
@@ -20,7 +34,7 @@ function renderMarkdown(container, source) {
         throw new Error("Invalid quadratic graph data.");
       }
       const [a, b, c] = coefficients;
-      container.append(quadraticDirective[1] === "grid"
+      outputContainer.append(quadraticDirective[1] === "grid"
         ? renderQuadraticGrid(a, b, c)
         : renderQuadraticFunctionGraph(a, b, c));
       index += 1;
@@ -33,7 +47,20 @@ function renderMarkdown(container, source) {
       if (graphLines.length !== 2 || graphLines.some((line) => line.length !== 6 || line.some((value) => !Number.isFinite(value)))) {
         throw new Error("Invalid linear graph data.");
       }
-      container.append(renderLinearFunctionGraph(graphLines));
+      outputContainer.append(renderLinearFunctionGraph(graphLines));
+      index += 1;
+      continue;
+    }
+
+    const riemannDirective = lines[index].match(/^\{\{riemann-graph:(.+)\}\}$/);
+    if (riemannDirective) {
+      const parts = riemannDirective[1].split(",");
+      const type = parts.pop();
+      const values = parts.map(Number);
+      if (values.length !== 6 || values.some((value) => !Number.isFinite(value)) || !["lower", "upper"].includes(type)) {
+        throw new Error("Invalid Riemann graph data.");
+      }
+      outputContainer.append(renderRiemannGraph(...values, type));
       index += 1;
       continue;
     }
@@ -44,7 +71,7 @@ function renderMarkdown(container, source) {
         tableLines.push(lines[index]);
         index += 1;
       }
-      appendMarkdownTable(container, tableLines);
+      appendMarkdownTable(outputContainer, tableLines);
       continue;
     }
 
@@ -58,7 +85,7 @@ function renderMarkdown(container, source) {
       if (lineIndex > 0) paragraph.append(document.createElement("br"));
       appendInlineMarkdown(paragraph, line);
     });
-    container.append(paragraph);
+    outputContainer.append(paragraph);
   }
 }
 
@@ -297,6 +324,54 @@ function renderQuadraticFunctionGraph(a, b, c) {
   return graph.svg;
 }
 
+// Graph of f(x) = a(x-u)^2 + v on [xMinimum, xMaximum] with the rectangles of the
+// lower ("lower") or upper ("upper") Riemann sum for the given number of intervals.
+function renderRiemannGraph(a, u, v, xMinimum, xMaximum, intervals, type) {
+  const evaluate = (x) => a * (x - u) ** 2 + v;
+  const width = (xMaximum - xMinimum) / intervals;
+  const heights = Array.from({ length: intervals }, (_, index) => {
+    const left = xMinimum + index * width;
+    const right = left + width;
+    const endpoints = [evaluate(left), evaluate(right)];
+    if (type === "upper") return Math.max(...endpoints);
+    return left < u && u < right ? v : Math.min(...endpoints);
+  });
+  const yMaximum = Math.max(evaluate(xMinimum), evaluate(xMaximum), ...heights);
+  const graph = createCoordinatePlane(
+    { xMinimum: Math.min(0, xMinimum), xMaximum: Math.max(0, xMaximum), yMinimum: 0, yMaximum: yMaximum * 1.1 },
+    "coordinate-plane riemann-graph",
+    type === "upper" ? "Graph der Funktion mit Obersumme" : "Graph der Funktion mit Untersumme"
+  );
+  const { add, xPosition, yPosition } = graph;
+
+  heights.forEach((height, index) => {
+    const left = xMinimum + index * width;
+    add("rect", {
+      x: xPosition(left),
+      y: yPosition(height),
+      width: xPosition(left + width) - xPosition(left),
+      height: yPosition(0) - yPosition(height),
+      fill: "rgba(232, 150, 40, 0.45)",
+      stroke: "#263448",
+      "stroke-width": 1
+    });
+  });
+
+  const points = [];
+  const sampleCount = 300;
+  for (let index = 0; index <= sampleCount; index += 1) {
+    const x = xMinimum + (xMaximum - xMinimum) * index / sampleCount;
+    points.push(`${xPosition(x)},${yPosition(evaluate(x))}`);
+  }
+  add("polyline", {
+    points: points.join(" "),
+    fill: "none",
+    stroke: "#235db5",
+    "stroke-width": 2.5
+  });
+  return graph.svg;
+}
+
 function isTableRow(line) {
   const trimmed = line.trim();
   return trimmed.startsWith("|") && trimmed.endsWith("|");
@@ -516,9 +591,32 @@ class LatexParser {
       return fraction;
     }
     if (command === "sqrt") {
+      this.skipWhitespace();
+      if (this.source[this.index] === "[") {
+        const end = this.source.indexOf("]", this.index);
+        const degree = new LatexParser(this.source.slice(this.index + 1, end)).parse();
+        this.index = end + 1;
+        const root = mathElement("mroot");
+        root.append(this.parseArgument(), degree);
+        return root;
+      }
       const root = mathElement("msqrt");
       root.append(this.parseArgument());
       return root;
+    }
+    if (command === "binom") {
+      const binomial = mathElement("mfrac");
+      binomial.setAttribute("linethickness", "0");
+      binomial.append(this.parseArgument(), this.parseArgument());
+      const row = mathElement("mrow");
+      row.append(mathToken("mo", "("), binomial, mathToken("mo", ")"));
+      return row;
+    }
+    if (command === "vec") {
+      const vector = mathElement("mover");
+      vector.setAttribute("accent", "true");
+      vector.append(this.parseArgument(), mathToken("mo", "→"));
+      return vector;
     }
     if (command === "mathbb") {
       const style = mathElement("mstyle");
@@ -526,7 +624,7 @@ class LatexParser {
       style.append(this.parseArgument());
       return style;
     }
-    if (command === "overline") {
+    if (command === "overline" || command === "bar") {
       const overline = mathElement("mover");
       overline.setAttribute("accent", "true");
       overline.append(this.parseArgument(), mathToken("mo", "¯"));
@@ -538,6 +636,13 @@ class LatexParser {
         const columns = this.parseArgument().textContent;
         return this.parseArray(columns);
       }
+      if (environment === "pmatrix" || environment === "matrix") {
+        const matrix = this.parseArray("c", environment);
+        if (environment === "matrix") return matrix;
+        const row = mathElement("mrow");
+        row.append(mathToken("mo", "("), matrix, mathToken("mo", ")"));
+        return row;
+      }
       return mathToken("mtext", `\\begin{${environment}}`);
     }
     if (command === "hspace") {
@@ -545,9 +650,14 @@ class LatexParser {
       space.setAttribute("width", this.parseArgument().textContent);
       return space;
     }
-    if (command === "left" || command === "right" || command === "limits" || command === "quad" || command === "qquad") {
+    if (["left", "right", "limits", "quad", "qquad", "big", "Big", "bigg", "Bigg", "displaystyle"].includes(command)) {
       return mathElement("mspace");
     }
+    if (command === "int") return mathToken("mo", "∫");
+    if (command === "Leftrightarrow") return mathToken("mo", "⇔");
+    if (command === "sim") return mathToken("mo", "∼");
+    if (command === "angle") return mathToken("mo", "∠");
+    if (command === "circ") return mathToken("mo", "∘");
     if (command === "cdot") return mathToken("mo", "·");
     if (command === "cap") return mathToken("mo", "∩");
     if (command === "cup") return mathToken("mo", "∪");
@@ -577,6 +687,10 @@ class LatexParser {
     if (command === "beta") return mathToken("mi", "β");
     if (command === "mu") return mathToken("mi", "μ");
     if (command === "theta") return mathToken("mi", "θ");
+    if (command === "sigma") return mathToken("mi", "σ");
+    if (command === "Delta") return mathToken("mi", "Δ");
+    if (command === "lambda") return mathToken("mi", "λ");
+    if (command === "varphi" || command === "phi") return mathToken("mi", "φ");
     if (command === "omega") return mathToken("mi", "ω");
     if (command === "infty") return mathToken("mo", "∞");
     if (command === ",") return mathElement("mspace");
@@ -585,7 +699,8 @@ class LatexParser {
     return mathToken("mtext", `\\${command}`);
   }
 
-  parseArray(columns) {
+  parseArray(columns, environment = "array") {
+    const endMarker = `\\end{${environment}}`;
     const table = mathElement("mtable");
     const alignment = Array.from(columns)
       .filter((column) => column === "l" || column === "c" || column === "r")
@@ -596,9 +711,9 @@ class LatexParser {
     let cellStart = this.index;
     let depth = 0;
     while (this.index < this.source.length) {
-      if (depth === 0 && this.source.startsWith("\\end{array}", this.index)) {
+      if (depth === 0 && this.source.startsWith(endMarker, this.index)) {
         cells.push(this.source.slice(cellStart, this.index));
-        this.index += "\\end{array}".length;
+        this.index += endMarker.length;
         this.appendArrayRow(table, cells);
         return table;
       }
