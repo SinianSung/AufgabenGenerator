@@ -185,9 +185,39 @@ function generateSemester5IndependentEvents() {
   const red = randomInt(4, 20);
   const blue = randomInt(2, 10);
   const total = red + blue;
-  const probability = (red / total) ** 2;
-  const exercise = `In einer Urne befinden sich ${red} rote und ${blue} blaue Kugeln. Es wird zweimal mit Zurücklegen gezogen. Berechnen Sie die Wahrscheinlichkeit, dass beide Kugeln rot sind.`;
-  return [exercise, `Wahrscheinlichkeit: $\\left(\\frac{${red}}{${total}}\\right)^2=${semester5Round(probability, 4)}$. Die Ziehungen sind unabhängig, weil zurückgelegt wird.`];
+  const r = `\\frac{${red}}{${total}}`; // P(rot) per draw
+  const b = `\\frac{${blue}}{${total}}`; // P(blau) per draw
+  const square = total * total;
+  // Each case: question, way along the tree diagram, numerator of the result over total².
+  const cases = [
+    {
+      question: "beide Kugeln rot sind",
+      way: `Pfad rot–rot: $P=${r}\\cdot ${r}`,
+      numerator: red * red
+    },
+    {
+      question: "genau eine Kugel rot ist",
+      way: `Pfade rot–blau und blau–rot: $P=${r}\\cdot ${b}+${b}\\cdot ${r}=2\\cdot ${r}\\cdot ${b}`,
+      numerator: 2 * red * blue
+    },
+    {
+      question: "mindestens eine Kugel rot ist",
+      way: `Gegenereignis «keine rote Kugel» (Pfad blau–blau): $P=1-${b}\\cdot ${b}`,
+      numerator: square - blue * blue
+    },
+    {
+      question: "keine Kugel rot ist",
+      way: `Pfad blau–blau: $P=${b}\\cdot ${b}`,
+      numerator: blue * blue
+    }
+  ];
+  const selected = pick(cases);
+  const exercise = `In einer Urne befinden sich ${red} rote und ${blue} blaue Kugeln. Es wird zweimal mit Zurücklegen gezogen. Berechnen Sie die Wahrscheinlichkeit, dass ${selected.question}.`;
+  const result = [
+    `Bei jedem Zug gilt $P(\\text{rot})=${r}$ und $P(\\text{blau})=${b}$, da zurückgelegt wird.`,
+    `${selected.way}=${semester5Fraction(selected.numerator, square)}\\approx ${semester5Round(selected.numerator / square, 4)}$`
+  ].join("\n");
+  return [exercise, result];
 }
 
 function generateSemester5DivisibilityProbability() {
@@ -311,6 +341,75 @@ function generateSemester5NewtonTemperature() {
   return [exercise, result];
 }
 
+// Describe conditional probabilities in words and say whether they should be high or low.
+// Each situation: a signal event (alarm, test, ...) and the actual state it should detect.
+// The clauses are written as subordinate clauses ("dass ...", "wenn ...").
+function generateSemester5ConditionalProbabilityWords() {
+  const situations = [
+    {
+      intro: "Herr Schell hat eine Alarmanlage in seinem Auto installiert.",
+      signal: { letter: "A", name: "Alarmanlage springt an", yes: "die Alarmanlage anspringt", no: "die Alarmanlage nicht anspringt" },
+      state: { letter: "K", name: "Jemand versucht, das Auto aufzubrechen", yes: "jemand versucht, das Auto aufzubrechen", no: "kein Einbruchsversuch vorliegt" }
+    },
+    {
+      intro: "In einer Arztpraxis wird ein Schnelltest auf eine Krankheit durchgeführt.",
+      signal: { letter: "T", name: "Test fällt positiv aus", yes: "der Test positiv ausfällt", no: "der Test negativ ausfällt" },
+      state: { letter: "K", name: "Person ist krank", yes: "die Person krank ist", no: "die Person gesund ist" }
+    },
+    {
+      intro: "In einer Wohnung ist ein Rauchmelder installiert.",
+      signal: { letter: "R", name: "Rauchmelder piept", yes: "der Rauchmelder piept", no: "der Rauchmelder nicht piept" },
+      state: { letter: "F", name: "Es brennt", yes: "es brennt", no: "es nicht brennt" }
+    },
+    {
+      intro: "Ein E-Mail-Programm verwendet einen Spamfilter.",
+      signal: { letter: "S", name: "E-Mail wird als Spam markiert", yes: "die E-Mail als Spam markiert wird", no: "die E-Mail nicht als Spam markiert wird" },
+      state: { letter: "W", name: "E-Mail ist tatsächlich Spam", yes: "die E-Mail tatsächlich Spam ist", no: "die E-Mail kein Spam ist" }
+    },
+    {
+      intro: "An einem Flughafen gehen alle Passagiere durch einen Metalldetektor.",
+      signal: { letter: "D", name: "Detektor schlägt an", yes: "der Detektor anschlägt", no: "der Detektor nicht anschlägt" },
+      state: { letter: "M", name: "Person trägt Metall auf sich", yes: "die Person Metall auf sich trägt", no: "die Person kein Metall auf sich trägt" }
+    },
+    {
+      intro: "In einer Fabrik werden alle produzierten Teile von einem Prüfgerät kontrolliert.",
+      signal: { letter: "M", name: "Prüfgerät meldet einen Fehler", yes: "das Prüfgerät einen Fehler meldet", no: "das Prüfgerät keinen Fehler meldet" },
+      state: { letter: "F", name: "Teil ist defekt", yes: "das Teil defekt ist", no: "das Teil in Ordnung ist" }
+    }
+  ];
+  const { intro, signal, state } = pick(situations);
+
+  // All 8 conditional probabilities P_condition(event) between signal and state.
+  const all = [];
+  for (const [event, condition] of [[signal, state], [state, signal]]) {
+    for (const eventHappens of [true, false]) {
+      for (const conditionHolds of [true, false]) {
+        all.push({ event, condition, eventHappens, conditionHolds });
+      }
+    }
+  }
+  shuffle(all);
+  const asked = all.slice(0, 4);
+
+  const symbol = (side, happens) => (happens ? side.letter : `\\overline{${side.letter}}`);
+  const notation = ({ event, condition, eventHappens, conditionHolds }) =>
+    `$P_{${symbol(condition, conditionHolds)}}(${symbol(event, eventHappens)})$`;
+  const describe = (item) => {
+    const what = item.eventHappens ? item.event.yes : item.event.no;
+    const given = item.conditionHolds ? item.condition.yes : item.condition.no;
+    // A good detector: signal and state agree -> high, contradict -> low.
+    const level = item.eventHappens === item.conditionHolds ? "hoch" : "niedrig";
+    return `${notation(item)}: die Wahrscheinlichkeit, dass ${what}, wenn ${given}. (${level})`;
+  };
+
+  const exercise = [
+    `${intro} Die Ereignisse ${signal.letter} «${signal.name}» und ${state.letter} «${state.name}» werden betrachtet.`,
+    `Beschreiben Sie folgende Wahrscheinlichkeiten mit Worten: ${asked.map(notation).join(", ")}.`,
+    "Welche dieser bedingten Wahrscheinlichkeiten sollten hoch bzw. niedrig sein?"
+  ].join("\n");
+  return [exercise, asked.map(describe).join("\n")];
+}
+
 const semester5Exercises = [
   { id: "zerstauber", topic: "Stereometrie", label: "Tröpfchen im Zerstäuber", generate: generateSemester5Atomizer },
   { id: "gartenweg", topic: "Stereometrie", label: "Kies für einen Gartenweg", generate: generateSemester5GardenPath },
@@ -323,8 +422,9 @@ const semester5Exercises = [
   { id: "urne_einfach", topic: "Wahrscheinlichkeit", label: "Ziehen ohne Zurücklegen", generate: generateSemester5UrnWithoutReplacement },
   { id: "vierfeldertafel", topic: "Wahrscheinlichkeit", label: "Vierfeldertafel", generate: generateSemester5FourFieldTable },
   { id: "bayes", topic: "Wahrscheinlichkeit", label: "Satz von Bayes", generate: generateSemester5Bayes },
-  { id: "stochastisch_unabhaengig", topic: "Wahrscheinlichkeit", label: "Stochastisch unabhängige Ereignisse", generate: generateSemester5IndependentEvents },
+  { id: "stochastisch_unabhaengig", topic: "Wahrscheinlichkeit", label: "Baumdiagramm", generate: generateSemester5IndependentEvents },
   { id: "aufgabe_teilbarkeit", topic: "Wahrscheinlichkeit", label: "Teilbarkeitswahrscheinlichkeit", generate: generateSemester5DivisibilityProbability },
+  { id: "bedingte_wahrscheinlichkeit_worte", topic: "Wahrscheinlichkeit", label: "Bedingte Wahrscheinlichkeiten in Worten", generate: generateSemester5ConditionalProbabilityWords },
   { id: "read_exponential", topic: "Exponential- und Logarithmusfunktionen", label: "Exponentialfunktion ablesen", generate: generateSemester5ReadExponential },
   { id: "read_logarithm", topic: "Exponential- und Logarithmusfunktionen", label: "Logarithmusfunktion ablesen", generate: generateSemester5ReadLogarithm },
   { id: "temperaturverlauf", topic: "Exponential- und Logarithmusfunktionen", label: "Erwärmen und Abkühlen (Temperaturverlauf)", generate: generateSemester5NewtonTemperature }

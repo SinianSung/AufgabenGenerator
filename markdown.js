@@ -815,6 +815,16 @@ class LatexParser {
       vector.append(this.parseArgument(), mathToken("mo", "→"));
       return vector;
     }
+    if (command === "text" || command === "mathrm") {
+      // Upright text inside a formula, e.g. P(\text{rot}); taken literally up to the closing brace.
+      this.skipWhitespace();
+      if (this.source[this.index] === "{") {
+        const end = this.source.indexOf("}", this.index);
+        const content = this.source.slice(this.index + 1, end === -1 ? undefined : end);
+        this.index = end === -1 ? this.source.length : end + 1;
+        return mathToken("mtext", content);
+      }
+    }
     if (command === "mathbb") {
       const style = mathElement("mstyle");
       style.setAttribute("mathvariant", "double-struck");
