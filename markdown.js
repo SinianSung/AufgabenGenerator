@@ -673,7 +673,14 @@ class LatexParser {
       style.append(this.parseArgument());
       return style;
     }
-    if (command === "overline" || command === "bar") {
+    if (command === "overline") {
+      // A border spans the full width of the content (the "¯" accent does not stretch reliably).
+      const overline = mathElement("mrow");
+      overline.setAttribute("class", "math-overline");
+      overline.append(this.parseArgument());
+      return overline;
+    }
+    if (command === "bar") {
       const overline = mathElement("mover");
       overline.setAttribute("accent", "true");
       overline.append(this.parseArgument(), mathToken("mo", "¯"));

@@ -58,7 +58,7 @@ function createTeacherDocument(students, selectedExercise, exerciseCount, includ
       const exerciseArticle = document.createElement("article");
       exerciseArticle.className = "teacher-exercise";
       const exerciseHeading = document.createElement("h3");
-      exerciseHeading.textContent = `Exercise ${exerciseIndex + 1}`;
+      exerciseHeading.textContent = `Aufgabe ${exerciseIndex + 1}`;
       const content = document.createElement("div");
       content.className = "rendered-output";
       renderMarkdown(content, exercise, selectedExercise.image);
@@ -87,7 +87,7 @@ function createTeacherDocument(students, selectedExercise, exerciseCount, includ
   const answerKey = document.createElement("section");
   answerKey.className = "teacher-answer-key";
   const answerHeading = document.createElement("h2");
-  answerHeading.textContent = "Solutions";
+  answerHeading.textContent = "Lösungen";
   answerKey.append(answerHeading);
 
   generatedByStudent.forEach((student) => {
@@ -101,7 +101,7 @@ function createTeacherDocument(students, selectedExercise, exerciseCount, includ
       const solutionArticle = document.createElement("article");
       solutionArticle.className = "teacher-solution";
       const solutionHeading = document.createElement("h4");
-      solutionHeading.textContent = `Exercise ${exerciseIndex + 1}`;
+      solutionHeading.textContent = `Aufgabe ${exerciseIndex + 1}`;
       const content = document.createElement("div");
       content.className = "rendered-output";
       renderMarkdown(content, result);
@@ -119,14 +119,14 @@ function generateTeacherDocument() {
   teacherOutput.replaceChildren();
   const exerciseCount = Number(exerciseCountInput.value);
   if (!exerciseCountInput.checkValidity() || !Number.isInteger(exerciseCount)) {
-    status.textContent = "Enter a whole number from 1 to 10.";
+    status.textContent = "Geben Sie eine ganze Zahl von 1 bis 10 ein.";
     exerciseCountInput.focus();
     return;
   }
 
   const studentNames = teacherNameInput.value.split(",").map((name) => name.trim()).filter(Boolean);
   if (studentNames.length === 0) {
-    status.textContent = "Enter at least one student name.";
+    status.textContent = "Geben Sie mindestens einen Namen ein.";
     teacherNameInput.focus();
     return;
   }
@@ -134,18 +134,18 @@ function generateTeacherDocument() {
   const semester = semesters.find((item) => item.id === semesterSelector.value);
   const selectedExercise = semester.exercises.find((item) => item.id === selector.value);
   if (!selectedExercise) {
-    status.textContent = "Choose an exercise before creating the PDF.";
+    status.textContent = "Wählen Sie eine Aufgabe, bevor Sie das PDF erstellen.";
     return;
   }
 
   try {
     const generatedDocument = createTeacherDocument(studentNames, selectedExercise, exerciseCount, selfAssessmentCheckbox.checked);
     teacherOutput.replaceChildren(generatedDocument);
-    status.textContent = `Created ${exerciseCount} exercise${exerciseCount === 1 ? "" : "s"} for ${studentNames.length} student${studentNames.length === 1 ? "" : "s"}. Choose Save as PDF in the print dialog.`;
+    status.textContent = `${exerciseCount} ${exerciseCount === 1 ? "Aufgabe" : "Aufgaben"} für ${studentNames.length} Schüler erstellt. Wählen Sie im Druckdialog «Als PDF speichern».`;
     window.print();
   } catch (error) {
     teacherOutput.replaceChildren();
-    status.textContent = `Could not create the student exercises: ${error.message}`;
+    status.textContent = `Die Aufgaben konnten nicht erstellt werden: ${error.message}`;
     console.error(error);
   }
 }

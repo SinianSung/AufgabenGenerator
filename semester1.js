@@ -83,6 +83,19 @@ function semester1GenerateProofRational() {
 }
 
 function semester1GenerateBruchdarstellung() {
+    const labels = ["a", "b", "c", "d", "e"];
+    const exerciseLines = ["Schreiben Sie die periodische Dezimalzahl als vollständig gekürzten Bruch."];
+    const solutionLines = [];
+    for (const label of labels) {
+        const [question, answer] = semester1BruchdarstellungEinzeln();
+        exerciseLines.push(`${label}) ${question}`);
+        // Both parts are single "$...$" formulas; merge them into one.
+        solutionLines.push(`${label}) $${question.slice(1, -1)}=${answer.slice(1, -1)}$`);
+    }
+    return [exerciseLines.join("\n"), solutionLines.join("\n")];
+}
+
+function semester1BruchdarstellungEinzeln() {
     const vor = semester1Choice([0, 0, 1, 2, 3, 4, 5, 6]);
     const nonRepeating = semester1Uniform(0, 1) < 0.7 ? "" : semester1Int(1, 500);
     const digits = semester1Choice([1, 2, 3, 4]);
@@ -486,29 +499,71 @@ function semester1GenerateVenndiagramm() {
 }
 
 function semester1ScientificNotation() {
+    const labels = ["a", "b", "c", "d", "e"];
+    const exerciseLines = ["Schreiben Sie die Zahl in wissenschaftlicher Darstellung (auf drei signifikante Stellen gerundet)."];
+    const solutionLines = [];
+    for (const label of labels) {
+        const [number, answer] = semester1ScientificNotationEinzeln();
+        exerciseLines.push(`${label}) $${number}$`);
+        solutionLines.push(`${label}) $${number}\\approx ${answer}$`);
+    }
+    return [exerciseLines.join("\n"), solutionLines.join("\n")];
+}
+
+// Returns [decimal number, rounded scientific notation] as LaTeX without "$".
+function semester1ScientificNotationEinzeln() {
     let digits = String(semester1Int(1, 9));
     for (let i = 0; i < 10; i += 1) digits += String(semester1Int(0, 9));
-    const exponent = semester1Int(-10, 10);
+    let exponent = semester1Int(-10, 10);
+    const integerPart = digits.slice(0, exponent + 1);
+    const fractionPart = digits.slice(exponent + 1);
     const number = exponent < 0
         ? `0.${"0".repeat(Math.abs(exponent + 1))}${digits}`
-        : `${digits.slice(0, exponent + 1)}.${digits.slice(exponent + 1)}`;
-    const significand = Number(`${digits[0]}.${digits.slice(1, 6)}`).toFixed(2);
-    const solution = exponent === 0
-        ? `$${significand}$`
-        : `$${significand}\\cdot 10^{${exponent}}$`;
-    return [number, solution];
+        : fractionPart ? `${integerPart}.${fractionPart}` : integerPart;
+    let significand = Number(`${digits[0]}.${digits.slice(1, 6)}`);
+    if (Number(significand.toFixed(2)) >= 10) {
+        // e.g. 9.996 rounds to 10.00 -> 1.00 with the next power of ten
+        significand /= 10;
+        exponent += 1;
+    }
+    const rounded = significand.toFixed(2);
+    const answer = exponent === 0 ? rounded : `${rounded}\\cdot 10^{${exponent}}`;
+    return [number, answer];
+}
+
+// Polynomial with coefficients [highest power, ..., constant] in x, e.g. [2, 0, -3] -> "2x^2-3".
+function semester1FormatPolynomial(coefficients) {
+    const degree = coefficients.length - 1;
+    let text = "";
+    coefficients.forEach((coefficient, index) => {
+        if (coefficient === 0) return;
+        const power = degree - index;
+        const variable = power === 0 ? "" : power === 1 ? "x" : `x^${power}`;
+        let number = String(Math.abs(coefficient));
+        if (variable && Math.abs(coefficient) === 1) number = "";
+        const sign = coefficient < 0 ? "-" : text ? "+" : "";
+        text += `${sign}${number}${variable}`;
+    });
+    return text || "0";
 }
 
 function semester1KlammernAusmultiplizieren() {
     const numbers = [-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const a = semester1Choice(numbers);
-    let b = a;
-    while (b === a) b = semester1Choice(numbers);
-    const A = semester1Choice(numbers);
-    const B = semester1Choice(numbers);
-    const exercise = `$(${a}x +${A})(${b}x+${B})$`.replace(/\+\-/g, "-");
-    const solution = `$${a * b}x^2+${a * B + b * A}x +${A * B}$`.replace(/\+\-/g, "-");
-    return [exercise, solution];
+    const labels = ["a", "b", "c", "d", "e"];
+    const exerciseLines = ["Multiplizieren Sie die Klammern aus und vereinfachen Sie."];
+    const solutionLines = [];
+    for (const label of labels) {
+        const a = semester1Choice(numbers);
+        let b = a;
+        while (b === a) b = semester1Choice(numbers);
+        const A = semester1Choice(numbers);
+        const B = semester1Choice(numbers);
+        const product = `(${semester1FormatPolynomial([a, A])})(${semester1FormatPolynomial([b, B])})`;
+        const expanded = semester1FormatPolynomial([a * b, a * B + b * A, A * B]);
+        exerciseLines.push(`${label}) $${product}$`);
+        solutionLines.push(`${label}) $${product}=${expanded}$`);
+    }
+    return [exerciseLines.join("\n"), solutionLines.join("\n")];
 }
 
 function semester1DreieckMitHypothenuse() {

@@ -340,6 +340,12 @@ input[type="number"]:focus-visible {
   font-size: 1.05em;
 }
 
+/* \overline{...}: line over the whole content, e.g. the period of 0.1234 with 234 repeating */
+.math-overline {
+  padding-top: 0.08em;
+  border-top: 0.06em solid currentColor;
+}
+
 .linear-function-graph,
 .coordinate-plane {
   display: block;
@@ -376,7 +382,7 @@ pre {
 
 @media (max-width: 700px) {
   .page {
-    padding: 30px 0;
+    padding: 64px 0 30px;
   }
 
   .exercise-image-layout {
@@ -400,6 +406,124 @@ pre {
   .exercise-selector,
   .quantity-control {
     width: 100%;
+  }
+}
+
+/* Theme menu (top right) */
+.theme-menu {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-menu label {
+  color: #526785;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.theme-menu select {
+  width: auto;
+  min-height: 34px;
+  padding: 0 8px;
+  font-size: 0.9rem;
+}
+
+/* Dark theme: screen only, printed sheets stay light. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    color: #e3e9f2;
+    background: #10161f;
+  }
+
+  [data-theme="dark"] .eyebrow,
+  [data-theme="dark"] .theme-menu label,
+  [data-theme="dark"] .markdown-source summary {
+    color: #8fa6c6;
+  }
+
+  [data-theme="dark"] .intro,
+  [data-theme="dark"] .pdf-help {
+    color: #a5b3c7;
+  }
+
+  [data-theme="dark"] a {
+    color: #8ab4f8;
+  }
+
+  [data-theme="dark"] .controls,
+  [data-theme="dark"] .output-card,
+  [data-theme="dark"] .result-foldout,
+  [data-theme="dark"] .teacher-student-sheet,
+  [data-theme="dark"] .teacher-answer-key {
+    border-color: #2c3a4e;
+    background: #18212d;
+    box-shadow: none;
+  }
+
+  [data-theme="dark"] .result-card {
+    border-top-color: #2c3a4e;
+    background: #18212d;
+  }
+
+  [data-theme="dark"] select,
+  [data-theme="dark"] input[type="number"],
+  [data-theme="dark"] textarea {
+    border-color: #3a4a60;
+    color: inherit;
+    background: #10161f;
+  }
+
+  [data-theme="dark"] button {
+    border-color: #2f6fd0;
+    background: #2f6fd0;
+  }
+
+  [data-theme="dark"] button:hover {
+    background: #3d7fe0;
+  }
+
+  [data-theme="dark"] button:focus-visible,
+  [data-theme="dark"] select:focus-visible,
+  [data-theme="dark"] input[type="number"]:focus-visible {
+    outline-color: #4d82d6;
+  }
+
+  [data-theme="dark"] #status {
+    color: #ff8a8a;
+  }
+
+  [data-theme="dark"] .result-foldout > summary::before {
+    color: #8ab4f8;
+  }
+
+  [data-theme="dark"] .rendered-output {
+    color: #d5deea;
+  }
+
+  [data-theme="dark"] .rendered-output th,
+  [data-theme="dark"] .rendered-output td {
+    border-color: #2c3a4e;
+  }
+
+  [data-theme="dark"] .rendered-output th {
+    background: #222d3b;
+  }
+
+  [data-theme="dark"] .markdown-source {
+    border-top-color: #2c3a4e;
+  }
+
+  /* Graphs have a white plot area; give them rounded corners on the dark card. */
+  [data-theme="dark"] .linear-function-graph,
+  [data-theme="dark"] .coordinate-plane {
+    border-radius: 8px;
+    background: #fff;
   }
 }
 
@@ -431,6 +555,7 @@ pre {
 
   header .intro,
   .teacher-header,
+  .theme-menu,
   .controls,
   .markdown-source {
     display: none !important;
@@ -459,6 +584,12 @@ pre {
   .teacher-solution {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .teacher-exercise h3,
+  .teacher-solution h4 {
+    margin-bottom: 6px;
+    font-size: 11pt;
   }
 
   .outputs {

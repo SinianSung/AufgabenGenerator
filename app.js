@@ -169,7 +169,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
       const generatedOutputs = document.createDocumentFragment();
       const semester = semesters.find((item) => item.id === semesterSelector.value);
       const selectedExercise = semester.exercises.find((item) => item.id === selector.value);
-      if (!selectedExercise) throw new Error("No exercise selected for this semester.");
+      if (!selectedExercise) throw new Error("Für dieses Semester ist keine Aufgabe ausgewählt.");
       for (let index = 0; index < count; index += 1) {
         const generated = selectedExercise.generate();
         generatedOutputs.append(createExerciseOutput(index + 1, generated[0], generated[1], selectedExercise.image));
@@ -178,7 +178,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
       status.textContent = "";
     } catch (error) {
       outputsContainer.replaceChildren();
-      status.textContent = `Could not generate the exercise: ${error.message}`;
+      status.textContent = `Die Aufgabe konnte nicht erstellt werden: ${error.message}`;
       console.error(error);
     }
   }
@@ -186,7 +186,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
   function getExerciseCount() {
     const count = Number(exerciseCountInput.value);
     if (!exerciseCountInput.checkValidity() || !Number.isInteger(count)) {
-      status.textContent = "Enter a whole number from 1 to 10.";
+      status.textContent = "Geben Sie eine ganze Zahl von 1 bis 10 ein.";
       exerciseCountInput.focus();
       return null;
     }
@@ -198,7 +198,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     const exerciseCard = document.createElement("article");
     exerciseCard.className = "output-card exercise-card";
     const exerciseHeading = document.createElement("h2");
-    exerciseHeading.textContent = `Exercise ${number}`;
+    exerciseHeading.textContent = `Aufgabe ${number}`;
     const exerciseContent = document.createElement("div");
     exerciseContent.className = "rendered-output";
     renderMarkdown(exerciseContent, exercise, image);
@@ -211,7 +211,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     const resultCard = document.createElement("article");
     resultCard.className = "output-card result-card";
     const resultHeading = document.createElement("h2");
-    resultHeading.textContent = `Result ${number}`;
+    resultHeading.textContent = `Lösung ${number}`;
     const resultContent = document.createElement("div");
     resultContent.className = "rendered-output";
     renderMarkdown(resultContent, result);
@@ -226,7 +226,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     const details = document.createElement("details");
     details.className = "markdown-source";
     const summary = document.createElement("summary");
-    summary.textContent = "Markdown source";
+    summary.textContent = "Markdown-Quelltext";
     const pre = document.createElement("pre");
     pre.textContent = source;
     details.append(summary, pre);
@@ -237,7 +237,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
   pdfButton.addEventListener("click", () => {
     if (getExerciseCount() === null) return;
     const resultsHeading = document.createElement("h1");
-    resultsHeading.textContent = "Results";
+    resultsHeading.textContent = "Lösungen";
     printResultsContainer.replaceChildren(resultsHeading);
     for (const resultCard of outputsContainer.querySelectorAll(".result-card")) {
       printResultsContainer.append(resultCard.cloneNode(true));
