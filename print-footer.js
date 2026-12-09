@@ -24,6 +24,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const qr = document.createElement("img");
   qr.src = "qr-code.svg";
   qr.alt = "QR-Code: https://siniansung.github.io/AufgabenGenerator/index.html";
+  qr.width = 40;    
   footer.append(credit, qr);
   document.body.append(footer);
 });
+    
