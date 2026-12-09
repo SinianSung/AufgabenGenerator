@@ -913,6 +913,30 @@ pre {
     font-size: 11pt;
   }
 
+  /* 10 cm writing area with 5 mm squares below every exercise (not below the
+     self-assessment). Exercise and grid are kept together on one page. */
+  .teacher-exercise:not(.teacher-self-assessment),
+  .exercise-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .teacher-exercise:not(.teacher-self-assessment)::after,
+  .exercise-card::after {
+    content: "";
+    display: block;
+    height: 100mm;
+    margin-top: 4mm;
+    border-right: 0.2mm solid #bbb;
+    border-bottom: 0.2mm solid #bbb;
+    background-image:
+      linear-gradient(to right, #bbb 0.2mm, transparent 0.2mm),
+      linear-gradient(to bottom, #bbb 0.2mm, transparent 0.2mm);
+    background-size: 5mm 5mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   .outputs {
     display: block;
   }
