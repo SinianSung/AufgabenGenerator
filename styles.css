@@ -418,6 +418,22 @@ input[type="number"]:focus-visible {
   display: none;
 }
 
+/* Footer on every printed page (print-footer.js). On screen the layout table acts
+   like normal blocks and the footer is hidden. */
+.print-layout,
+.print-layout > tbody,
+.print-layout > tbody > tr,
+.print-layout > tbody > tr > td {
+  display: block;
+  width: 100%;
+  padding: 0;
+}
+
+.print-layout > tfoot,
+.print-footer {
+  display: none;
+}
+
 .output-card {
   min-width: 0;
   padding: 20px;
@@ -790,6 +806,60 @@ pre {
 
   body {
     min-width: 0;
+  }
+
+  /* The table footer (an empty spacer) is repeated on every page and keeps the
+     content clear of the fixed footer, which is also repeated on every page. */
+  .print-layout {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-layout > tbody {
+    display: table-row-group;
+  }
+
+  .print-layout > tbody > tr {
+    display: table-row;
+  }
+
+  .print-layout > tbody > tr > td,
+  .print-layout > tfoot > tr > td {
+    display: table-cell;
+    padding: 0;
+  }
+
+  .print-layout > tfoot {
+    display: table-footer-group;
+  }
+
+  .print-layout > tfoot > tr {
+    display: table-row;
+  }
+
+  .print-footer-space {
+    height: 24mm;
+  }
+
+  .print-footer {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 20mm;
+    border-top: 0.3mm solid #ccc;
+    padding-top: 2mm;
+    color: #555;
+    font-size: 9pt;
+  }
+
+  .print-footer img {
+    width: 17mm;
+    height: 17mm;
   }
 
   .page {
