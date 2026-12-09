@@ -419,7 +419,6 @@ const semester5Exercises = [
   { id: "kegelstumpf", topic: "Stereometrie", label: "Kegelstumpf", generate: generateSemester5Frustum },
   { id: "kegelmantel", topic: "Stereometrie", label: "Kegelmantel", generate: generateSemester5ConeMantle },
   { id: "zweikugeln", topic: "Stereometrie", label: "Zwei sich berührende Kugeln", generate: generateSemester5TwoSpheres },
-  { id: "urne_einfach", topic: "Wahrscheinlichkeit", label: "Ziehen ohne Zurücklegen", generate: generateSemester5UrnWithoutReplacement },
   { id: "vierfeldertafel", topic: "Wahrscheinlichkeit", label: "Vierfeldertafel", generate: generateSemester5FourFieldTable },
   { id: "bayes", topic: "Wahrscheinlichkeit", label: "Satz von Bayes", generate: generateSemester5Bayes },
   { id: "stochastisch_unabhaengig", topic: "Wahrscheinlichkeit", label: "Baumdiagramm", generate: generateSemester5IndependentEvents },
