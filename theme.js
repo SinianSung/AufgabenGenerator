@@ -51,6 +51,9 @@
       applyTheme(select.value);
     });
     menu.append(label, select);
-    document.body.prepend(menu);
+    // Inside the navigation bar if the page has one, otherwise top right.
+    const nav = document.querySelector(".site-nav");
+    if (nav) nav.append(menu);
+    else document.body.prepend(menu);
   });
 })();
