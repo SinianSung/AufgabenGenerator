@@ -895,6 +895,7 @@ pre {
   }
 
   .teacher-student-sheet + .teacher-student-sheet,
+  .teacher-self-assessment,
   .teacher-answer-key {
     break-before: page;
     page-break-before: always;

@@ -71,7 +71,7 @@ function createTeacherDocument(students, selectedExercise, exerciseCount, includ
       // Teacher-only: appended after the student's exercises, no entry in the answer key.
       const [assessment] = semester1FormalesAssessment();
       const assessmentArticle = document.createElement("article");
-      assessmentArticle.className = "teacher-exercise";
+      assessmentArticle.className = "teacher-exercise teacher-self-assessment";
       const assessmentHeading = document.createElement("h3");
       assessmentHeading.textContent = "Formale Selbsteinschätzung";
       const content = document.createElement("div");

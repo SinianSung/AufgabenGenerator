@@ -156,7 +156,7 @@ function semester1GenerateBetragsgleichungen() {
     const b = semester1Choice(coefficients);
     let c = semester1Int(1, 7);
     if (semester1Uniform(0, 1) < 0.05) c = -c;
-    const exercise = `$\\mid ${a}\\cdot x+${b} \\mid= ${c}$`.replace("+-", "-");
+    const exercise = `$\\mid ${a}x+${b} \\mid= ${c}$`.replace("+-", "-");
     let solution = "";
     if (c < 0) solution = "keine Lösungen";
     else {

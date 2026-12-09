@@ -542,6 +542,52 @@ function generateSemester7InsuranceExpectation() {
   return [exercise, result];
 }
 
+// intro(size, oneIn) describes packing and defect rate; goodAcc/goodDat: "nur ..." in accusative / dative.
+const semester7Packages = [
+  { intro: (s, n) => `In einer Fabrik werden Glühbirnen in Packungen zu ${s} Stück verpackt. Erfahrungsgemäss ist eine von ${n} Glühbirnen defekt.`, unit: "Packung", units: "Packungen", goodAcc: "funktionierende Glühbirnen", goodDat: "funktionierenden Glühbirnen", sizes: [4, 6, 8], buyers: "Kunden" },
+  { intro: (s, n) => `In einem Gemüsebetrieb werden Tomaten in Schalen zu ${s} Stück verkauft. Erfahrungsgemäss ist eine von ${n} Tomaten faul.`, unit: "Schale", units: "Schalen", goodAcc: "einwandfreie Tomaten", goodDat: "einwandfreien Tomaten", sizes: [6, 8, 10], buyers: "Kundinnen" },
+  { intro: (s, n) => `Batterien werden in Blisterpackungen zu ${s} Stück verkauft. Erfahrungsgemäss ist eine von ${n} Batterien bereits beim Kauf leer.`, unit: "Packung", units: "Packungen", goodAcc: "volle Batterien", goodDat: "vollen Batterien", sizes: [4, 8, 12], buyers: "Kunden" },
+  { intro: (s, n) => `Eine Gärtnerei verkauft Tulpenzwiebeln in Netzen zu ${s} Stück. Erfahrungsgemäss keimt eine von ${n} Zwiebeln nicht.`, unit: "Netz", units: "Netze", goodAcc: "keimfähige Zwiebeln", goodDat: "keimfähigen Zwiebeln", sizes: [10, 12, 15], buyers: "Hobbygärtner" },
+  { intro: (s, n) => `Eine Molkerei verpackt Joghurtbecher in Kartons zu ${s} Stück. Erfahrungsgemäss ist einer von ${n} Bechern undicht.`, unit: "Karton", units: "Kartons", goodAcc: "dichte Becher", goodDat: "dichten Bechern", sizes: [4, 6, 8], buyers: "Läden" },
+  { intro: (s, n) => `Weingläser werden in Kartons zu ${s} Stück geliefert. Erfahrungsgemäss kommt eines von ${n} Gläsern zerbrochen an.`, unit: "Karton", units: "Kartons", goodAcc: "heile Gläser", goodDat: "heilen Gläsern", sizes: [6, 12], buyers: "Restaurants" },
+  { intro: (s, n) => `Ein Obsthof verkauft Äpfel in Tüten zu ${s} Stück. Erfahrungsgemäss ist einer von ${n} Äpfeln wurmstichig.`, unit: "Tüte", units: "Tüten", goodAcc: "einwandfreie Äpfel", goodDat: "einwandfreien Äpfeln", sizes: [6, 8, 10], buyers: "Kunden" },
+  { intro: (s, n) => `Feuerwerksraketen werden in Sets zu ${s} Stück verkauft. Erfahrungsgemäss ist eine von ${n} Raketen ein Blindgänger.`, unit: "Set", units: "Sets", goodAcc: "funktionierende Raketen", goodDat: "funktionierenden Raketen", sizes: [5, 10, 15], buyers: "Kunden" },
+  { intro: (s, n) => `Kerzen werden in Packungen zu ${s} Stück verkauft. Erfahrungsgemäss ist eine von ${n} Kerzen gebrochen.`, unit: "Packung", units: "Packungen", goodAcc: "unbeschädigte Kerzen", goodDat: "unbeschädigten Kerzen", sizes: [4, 10, 12], buyers: "Kundinnen" },
+  { intro: (s, n) => `Eine Bäckerei verkauft Gipfeli in Tüten zu ${s} Stück. Erfahrungsgemäss ist eines von ${n} Gipfeli verbrannt.`, unit: "Tüte", units: "Tüten", goodAcc: "einwandfreie Gipfeli", goodDat: "einwandfreien Gipfeli", sizes: [5, 6, 8], buyers: "Kunden" }
+];
+
+function semester7Binomial(n, k) {
+  let result = 1;
+  for (let i = 1; i <= k; i += 1) result = result * (n - k + i) / i;
+  return Math.round(result);
+}
+
+function generateSemester7PackageBinomial() {
+  const product = pick(semester7Packages);
+  const size = pick(product.sizes);
+  const oneIn = pick([8, 10, 12, 15, 20, 25]);
+  const packages = randomInt(8, 15);
+  const k = randomInt(2, Math.min(5, packages - 2));
+  const q = 1 / oneIn;
+  const p = (1 - q) ** size;
+  const coefficient = semester7Binomial(packages, k);
+  const probB = coefficient * p ** k * (1 - p) ** (packages - k);
+  const article = { Packung: "eine", Schale: "eine", Tüte: "eine", Netz: "ein", Set: "ein", Karton: "ein" }[product.unit];
+  const articleAccUnit = product.unit === "Karton" ? "einen" : article;
+
+  const exercise = [
+    product.intro(size, oneIn),
+    "",
+    `a) Mit welcher Wahrscheinlichkeit enthält ${article} ${product.unit} nur ${product.goodAcc}?`,
+    `b) ${packages} ${product.units} werden an ${packages} ${product.buyers} verkauft. Mit welcher Wahrscheinlichkeit erhalten genau ${k} ${product.buyers} je ${articleAccUnit} ${product.unit} mit nur ${product.goodDat}?`
+  ].join("\n");
+  const result = [
+    `a) $p=\\left(1-\\frac{1}{${oneIn}}\\right)^{${size}}=\\left(\\frac{${oneIn - 1}}{${oneIn}}\\right)^{${size}}\\approx ${p.toFixed(4)}$`,
+    `b) $P(X=${k})=\\binom{${packages}}{${k}}\\cdot ${p.toFixed(4)}^{${k}}\\cdot ${(1 - p).toFixed(4)}^{${packages - k}}=${coefficient}\\cdot ${p.toFixed(4)}^{${k}}\\cdot ${(1 - p).toFixed(4)}^{${packages - k}}\\approx ${probB.toFixed(4)}$`
+  ].join("\n");
+  return [exercise, result];
+}
+
 // ---------------------------------------------------------------------------
 // Vektoralgebra
 // ---------------------------------------------------------------------------
@@ -808,6 +854,7 @@ const semester7Exercises = [
   { id: "generate_bestimmtes_integral", topic: "Integralrechnung", label: "Bestimmtes Integral", generate: generateSemester7DefiniteIntegral },
   { id: "generate_unbestimmtes_integral", topic: "Integralrechnung", label: "Unbestimmtes Integral", generate: generateSemester7IndefiniteIntegral },
   { id: "erwartungswert_versicherung", topic: "Stochastik", label: "Erwartungswert einer Versicherung", generate: generateSemester7InsuranceExpectation },
+  { id: "binomial_verpackung", topic: "Stochastik", label: "Binomialverteilung: einwandfreie Packungen", generate: generateSemester7PackageBinomial },
   { id: "vektoren", topic: "Vektoralgebra", label: "Linearkombination von Vektoren", generate: generateSemester7VectorCombination },
   { id: "aufgabe_parallelogram", topic: "Vektoralgebra", label: "Parallelogramm", generate: generateSemester7Parallelogram },
   { id: "aufgabe_betrag", topic: "Vektoralgebra", label: "Betrag eines Vektors", generate: generateSemester7VectorMagnitude },
