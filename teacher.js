@@ -12,7 +12,7 @@ function populateTeacherExerciseSelector() {
   const selectedTopic = topicSelector?.value || "";
   const exercises = semester.exercises.filter((exercise) =>
     !selectedTopic || (exercise.topic || "Sonstige") === selectedTopic
-  );
+  ).sort((a, b) => a.label.localeCompare(b.label, "de", { numeric: true }));
   for (const exercise of exercises) {
     const option = document.createElement("option");
     option.value = exercise.id;
@@ -167,6 +167,19 @@ semesterSelector.addEventListener("change", () => {
 });
 topicSelector?.addEventListener("change", populateTeacherExerciseSelector);
 teacherGenerateButton.addEventListener("click", generateTeacherDocument);
+
+// Fills the name box with random group names (one exercise sheet per group).
+const groupCountInput = document.querySelector("#group-count");
+document.querySelector("#insert-group-names-button").addEventListener("click", () => {
+  const count = Number(groupCountInput.value);
+  if (!Number.isInteger(count) || count < 1 || count > groupNames.length) {
+    status.textContent = `Geben Sie eine Anzahl Gruppen von 1 bis ${groupNames.length} ein.`;
+    groupCountInput.focus();
+    return;
+  }
+  status.textContent = "";
+  teacherNameInput.value = randomGroupNames(count).join(", ");
+});
 // Prints exactly the exercises shown on the page, without generating new ones.
 teacherPdfButton.addEventListener("click", () => {
   if (!teacherOutput.hasChildNodes()) {

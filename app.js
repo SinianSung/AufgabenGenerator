@@ -150,7 +150,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     const selectedTopic = topicSelector?.value || "";
     const exercises = semester.exercises.filter((exercise) =>
       !selectedTopic || (exercise.topic || "Sonstige") === selectedTopic
-    );
+    ).sort((a, b) => a.label.localeCompare(b.label, "de", { numeric: true }));
     for (const exercise of exercises) {
       const option = document.createElement("option");
       option.value = exercise.id;

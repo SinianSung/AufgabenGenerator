@@ -69,6 +69,14 @@
         <div class="student-names-control">
           <label for="student-names">Namen der Schüler (durch Kommas getrennt)</label>
           <textarea id="student-names" rows="4" placeholder="Alex, Sam, Taylor" required></textarea>
+          <details class="group-names-foldout">
+            <summary>Gruppennamen statt Schülernamen verwenden</summary>
+            <div class="group-names-control">
+              <label for="group-count">Anzahl Gruppen</label>
+              <input id="group-count" type="number" min="1" max="13" step="1" value="4">
+              <button id="insert-group-names-button" type="button">Gruppennamen einfügen</button>
+            </div>
+          </details>
         </div>
       </div>
       <p class="pdf-help">«Aufgaben generieren» erstellt die Aufgaben zur Kontrolle. «PDF erstellen» druckt genau diese

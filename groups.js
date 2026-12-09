@@ -1,20 +1,5 @@
 "use strict";
 
-const groupNames = [
-  "Strategic Owls",
-  "Joyful Otters",
-  "Daring Foxes",
-  "Brilliant Octopuses",
-  "Nimble Squirrels",
-  "Majestic Bison",
-  "Clever Raccoons",
-  "Soaring Falcons",
-  "Curious Hedgehogs",
-  "Fearless Lynxes",
-  "Wise Dolphins",
-  "Mighty Badgers",
-  "Swift Hummingbirds"
-];
 const maxGroups = groupNames.length;
 
 const groupNameInput = document.querySelector("#student-names");
@@ -22,16 +7,6 @@ const groupSizeInput = document.querySelector("#group-size");
 const groupsButton = document.querySelector("#groups-button");
 const groupsOutput = document.querySelector("#groups-output");
 const groupsStatus = document.querySelector("#status");
-
-// Fisher-Yates shuffle on a copy.
-function shuffled(items) {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 function createGroupCard(title, members, className) {
   const card = document.createElement("article");
@@ -72,7 +47,7 @@ function assignGroups() {
   }
 
   const order = shuffled(students);
-  const names = shuffled(groupNames).slice(0, groupCount);
+  const names = randomGroupNames(groupCount);
   const grid = document.createElement("div");
   grid.className = "groups-grid";
   names.forEach((name, index) => {

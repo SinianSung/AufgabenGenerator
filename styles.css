@@ -231,6 +231,33 @@ textarea {
   flex-basis: 100%;
 }
 
+.group-names-foldout {
+  margin-top: 10px;
+}
+
+.group-names-foldout > summary {
+  width: fit-content;
+  color: #235db5;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.group-names-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.controls .group-names-control label {
+  margin: 0;
+}
+
+.group-names-control input {
+  width: 80px;
+}
+
 .teacher-output {
   margin-top: 20px;
 }
@@ -709,6 +736,10 @@ pre {
 
   [data-theme="dark"] #status {
     color: #ff8a8a;
+  }
+
+  [data-theme="dark"] .group-names-foldout > summary {
+    color: #8ab4f8;
   }
 
   [data-theme="dark"] .result-foldout > summary::before {
