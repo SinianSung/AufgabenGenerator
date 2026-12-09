@@ -43,10 +43,10 @@ const semester2Gleichungssystem = () => {
     const b2 = semester2RandomInt(-10, 10);
     const c1 = a1 * x + b1 * y;
     const c2 = a2 * x + b2 * y;
-    const exercise = semester2SignText(
-        `$\\begin{array}{lcl} ${a1}\\cdot ${var1} +${b1}\\cdot ${var2} & = & ${c1} \\\\ ${a2}\\cdot ${var1} +${b2}\\cdot ${var2} & = & ${c2} \\end{array}$`,
-    );
-    return [exercise, `${var1} = ${x}, ${var2} = ${y}`];
+    const left1 = formatTerms([[a1, var1], [b1, var2]]);
+    const left2 = formatTerms([[a2, var1], [b2, var2]]);
+    const exercise = `$\\begin{array}{lcl} ${left1} & = & ${c1} \\\\ ${left2} & = & ${c2} \\end{array}$`;
+    return [exercise, `$${var1} = ${x}$, $${var2} = ${y}$`];
 };
 
 const semester2GleichungssystemGraphisch = () => {
@@ -62,14 +62,10 @@ const semester2GleichungssystemGraphisch = () => {
     const b2 = semester2RandomInt(-10, 10);
     const c1 = a1 * x + b1 * y;
     const c2 = a2 * x + b2 * y;
-    let exercise = semester2SignText(
-        `$\\begin{array}{lcl} ${2 * a1}\\cdot ${var1} +${2 * b1}\\cdot ${var2} & = & ${2 * c1} \\\\ ${2 * a2}\\cdot ${var1}+${2 * b2}\\cdot ${var2} & = & ${2 * c2} \\end{array}$`,
-    );
-    exercise = exercise
-        .replaceAll("+0\\cdot y", "")
-        .replaceAll("-0\\cdot y", "")
-        .replaceAll(" 0\\cdot x", "");
-    return [exercise, `${var1} = ${semester2PyFloat(x)}, ${var2} = ${semester2PyFloat(y)}`];
+    const left1 = formatTerms([[2 * a1, var1], [2 * b1, var2]]);
+    const left2 = formatTerms([[2 * a2, var1], [2 * b2, var2]]);
+    const exercise = `$\\begin{array}{lcl} ${left1} & = & ${2 * c1} \\\\ ${left2} & = & ${2 * c2} \\end{array}$`;
+    return [exercise, `$${var1} = ${x}$, $${var2} = ${y}$`];
 };
 
 const semester2FunctionalRelations = () => {
@@ -369,23 +365,30 @@ const semester2GenerateNumberRiddle = () => {
 const semester2BruchtermeAddieren = () => {
     const choices = [-5, -4, -3, -2, -1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8];
     const values = Array.from({ length: 6 }, () => semester2Choice(choices));
-    let exercise = `$$\\frac{${values[0]}}{${values[1]}x+${values[2]}} + \\frac{${values[3]}x+${values[4]}}{${values[5] * values[1]}x^2+${values[5] * values[2]}x}$$`;
-    exercise = semester2SignText(exercise).replaceAll("+1x", "+x").replaceAll("-1x", "-x");
-    const solution = semester2SignText(
-        `$\\frac{${values[0] * values[5] + values[3]}x+${values[4]}}{${values[5]}x(${values[1]}x+${values[2]})}$`,
-    );
-    return [exercise, solution];
+    const exercise = `$$\\frac{${values[0]}}{${formatPolynomial([values[1], values[2]])}} + \\frac{${formatPolynomial([values[3], values[4]])}}{${formatPolynomial([values[5] * values[1], values[5] * values[2], 0])}}$$`;
+    return [exercise, semester2BruchtermeSolution(values)];
+};
+
+// v0/(v1x+v2) + (v3x+v4)/(v5x(v1x+v2)) = ((v0*v5+v3)x+v4) / (v5x(v1x+v2))
+const semester2BruchtermeSolution = (values) => {
+    const numerator = formatPolynomial([values[0] * values[5] + values[3], values[4]]);
+    const denominator = `${formatTerms([[values[5], "x"]])}(${formatPolynomial([values[1], values[2]])})`;
+    return `$\\frac{${numerator}}{${denominator}}$`;
 };
 
 const semester2BruchtermeAddierenSchwer = () => {
     const choices = [-5, -4, -3, -2, -1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8];
     const values = Array.from({ length: 8 }, () => semester2Choice(choices));
-    let exercise = `$$\\frac{${values[0]}}{${values[1] * values[3]}x^2+${values[2] * values[3] + values[1] * values[4]}x+${values[2] * values[4]}} + \\frac{${values[3]}x+${values[4]}}{${values[5] * values[1]}x^2+${values[5] * values[2]}x}$$`;
-    exercise = semester2SignText(exercise).replaceAll("+1x", "+x").replaceAll("-1x", "-x");
-    const solution = semester2SignText(
-        `$\\frac{${values[0] * values[5] + values[3]}x+${values[4]}}{${values[5]}x(${values[1]}x+${values[2]})}$`,
-    );
-    return [exercise, solution];
+    const firstDenominator = formatPolynomial([values[1] * values[3], values[2] * values[3] + values[1] * values[4], values[2] * values[4]]);
+    const secondNumerator = formatPolynomial([values[3], values[4]]);
+    const secondDenominator = formatPolynomial([values[5] * values[1], values[5] * values[2], 0]);
+    const exercise = `$$\\frac{${values[0]}}{${firstDenominator}} + \\frac{${secondNumerator}}{${secondDenominator}}$$`;
+    // v0/((v1x+v2)(v3x+v4)) + (v3x+v4)/(v5x(v1x+v2)), common denominator v5x(v1x+v2)(v3x+v4):
+    // numerator v0*v5*x + (v3x+v4)^2
+    const [v0, v1, v2, v3, v4, v5] = values;
+    const numerator = formatPolynomial([v3 * v3, 2 * v3 * v4 + v0 * v5, v4 * v4]);
+    const denominator = `${formatTerms([[v5, "x"]])}(${formatPolynomial([v1, v2])})(${formatPolynomial([v3, v4])})`;
+    return [exercise, `$\\frac{${numerator}}{${denominator}}$`];
 };
 
 const semester2FallunterscheidungLinear = () => {
@@ -637,25 +640,25 @@ const semester2DrawLinfunction = () => {
 };
 
 const semester2Exercises = [
-    { id: "gleichungssystem", topic: "Gleichungssysteme", label: "Lineares Gleichungssystem lösen", generate: semester2Gleichungssystem },
-    { id: "gleichungssystem_graphisch", topic: "Gleichungssysteme", label: "Gleichungssystem grafisch lösen", generate: semester2GleichungssystemGraphisch },
+    { id: "gleichungssystem", topic: "Gleichungssysteme", label: "Lineares Gleichungssystem lösen", generate: multiQuestion(semester2Gleichungssystem, "Lösen Sie das Gleichungssystem.") },
+    { id: "gleichungssystem_graphisch", topic: "Gleichungssysteme", label: "Gleichungssystem grafisch lösen", generate: multiQuestion(semester2GleichungssystemGraphisch, "Lösen Sie das Gleichungssystem grafisch.") },
     { id: "functional_relations", topic: "Funktionen", label: "Funktion oder Relation erkennen", generate: semester2FunctionalRelations },
     { id: "definitionsbereich_bruchterme", topic: "Gleichungen", label: "Definitionsbereich von Bruchtermen", generate: semester2DefinitionsbereichBruchterme },
     { id: "bruchterme_kuerzen", topic: "Gleichungen", label: "Bruchterme kürzen", generate: semester2BruchtermeKuerzen },
-    { id: "kettenbruch", topic: "Gleichungen", label: "Kettenbruch vereinfachen", generate: semester2Kettenbruch },
-    { id: "bruchungleichungen", topic: "Gleichungen", label: "Bruchungleichungen lösen", generate: semester2Bruchungleichungen },
+    { id: "kettenbruch", topic: "Gleichungen", label: "Kettenbruch vereinfachen", generate: multiQuestion(semester2Kettenbruch, "Vereinfachen Sie den Kettenbruch.") },
+    { id: "bruchungleichungen", topic: "Gleichungen", label: "Bruchungleichungen lösen", generate: multiQuestion(semester2Bruchungleichungen, "Lösen Sie die Ungleichung.") },
     { id: "zinsaufgabe_generieren", topic: "Gleichungen", label: "Zinsaufgabe", generate: semester2ZinsaufgabeGenerieren },
     { id: "leistungsaufgabe_generieren", topic: "Gleichungen", label: "Leistungsaufgabe", generate: semester2LeistungsaufgabeGenerieren },
     { id: "generate_mixing_task", topic: "Gleichungen", label: "Mischungsaufgabe", generate: semester2GenerateMixingTask },
     { id: "generate_number_riddle", topic: "Gleichungen", label: "Zahlenrätsel", generate: semester2GenerateNumberRiddle },
-    { id: "bruchterme_addieren", topic: "Gleichungen", label: "Bruchterme addieren", generate: semester2BruchtermeAddieren },
-    { id: "bruchterme_addieren_schwer", topic: "Gleichungen", label: "Bruchterme addieren (schwierig)", generate: semester2BruchtermeAddierenSchwer },
-    { id: "fallunterscheidung_linear", topic: "Gleichungen", label: "Lineare Gleichung mit Fallunterscheidung", generate: semester2FallunterscheidungLinear },
-    { id: "parametergleichung_linear", topic: "Gleichungen", label: "Lineare Parametergleichung", generate: semester2ParametergleichungLinear },
+    { id: "bruchterme_addieren", topic: "Gleichungen", label: "Bruchterme addieren", generate: multiQuestion(semester2BruchtermeAddieren, "Addieren Sie die Bruchterme und vereinfachen Sie.") },
+    { id: "bruchterme_addieren_schwer", topic: "Gleichungen", label: "Bruchterme addieren (schwierig)", generate: multiQuestion(semester2BruchtermeAddierenSchwer, "Addieren Sie die Bruchterme und vereinfachen Sie.") },
+    { id: "fallunterscheidung_linear", topic: "Gleichungen", label: "Lineare Gleichung mit Fallunterscheidung", generate: multiQuestion(semester2FallunterscheidungLinear, "Lösen Sie die Gleichung nach x auf. Unterscheiden Sie die Fälle.") },
+    { id: "parametergleichung_linear", topic: "Gleichungen", label: "Lineare Parametergleichung", generate: multiQuestion(semester2ParametergleichungLinear, "Lösen Sie die Gleichung nach x auf.") },
     { id: "forensic_humansize", topic: "Funktionen I", label: "Körpergrösse aus Knochenmassen schätzen", generate: semester2ForensicHumansize },
-    { id: "bruchgleichungen_2", topic: "Gleichungen", label: "Bruchgleichungen (Typ 2)", generate: semester2Bruchgleichungen2 },
-    { id: "bruchgleichungen_3", topic: "Gleichungen", label: "Bruchgleichungen (Typ 3)", generate: semester2Bruchgleichungen3 },
-    { id: "funktionsdarstellung", topic: "Funktionen I", label: "Funktionsterm darstellen", generate: semester2Funktionsdarstellung },
+    { id: "bruchgleichungen_2", topic: "Gleichungen", label: "Bruchgleichungen (Typ 2)", generate: multiQuestion(semester2Bruchgleichungen2, "Lösen Sie die Gleichung.") },
+    { id: "bruchgleichungen_3", topic: "Gleichungen", label: "Bruchgleichungen (Typ 3)", generate: multiQuestion(semester2Bruchgleichungen3, "Lösen Sie die Gleichung.") },
+    { id: "funktionsdarstellung", topic: "Funktionen I", label: "Funktionsterm darstellen", generate: multiQuestion(semester2Funktionsdarstellung, "Stellen Sie die Funktion grafisch dar.") },
     { id: "generate_read_linfunction", topic: "Funktionen I", label: "Lineare Funktionen ablesen", generate: semester2ReadLinfunction },
     { id: "generate_draw_linfunction", topic: "Funktionen I", label: "Lineare Funktionen zeichnen", generate: semester2DrawLinfunction },
 ];

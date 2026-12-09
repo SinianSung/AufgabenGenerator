@@ -813,7 +813,7 @@ const semester7Exercises = [
   { id: "aufgabe_betrag", topic: "Vektoralgebra", label: "Betrag eines Vektors", generate: generateSemester7VectorMagnitude },
   { id: "aufgabe_vektor_zerlegen", topic: "Vektoralgebra", label: "Vektor zerlegen (2D)", generate: generateSemester7VectorDecomposition },
   { id: "skalarprodukt_winkel", topic: "Vektoralgebra", label: "Winkel aus Skalarprodukt-Gleichungen", generate: generateSemester7DotProductAngle },
-  { id: "dreiecke_zeichnen", topic: "Vektoralgebra", label: "Dreieck skizzieren und Winkel bestimmen", generate: generateSemester7TriangleAngle, image: { src: "../images/koordinaten3d.png", alt: "Dreidimensionales Koordinatensystem" } },
+  { id: "dreiecke_zeichnen", topic: "Vektoralgebra", label: "Dreieck skizzieren und Winkel bestimmen", generate: generateSemester7TriangleAngle, image: { src: "images/koordinaten3d.png", alt: "Dreidimensionales Koordinatensystem" } },
   { id: "aufgabe_vektorprodukt", topic: "Vektoralgebra", label: "Vektorprodukt", generate: generateSemester7CrossProduct },
   { id: "skalarprodukt_basics", topic: "Vektoralgebra", label: "Winkel zwischen zwei Vektoren", generate: generateSemester7DotProductBasics },
   { id: "winkelhalbierende", topic: "Vektoralgebra", label: "Punkt auf der Winkelhalbierenden", generate: generateSemester7AngleBisector },

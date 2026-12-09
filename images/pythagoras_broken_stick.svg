@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220">
+  <rect width="360" height="220" fill="#fff"/>
+  <path d="M40 190H320" fill="none" stroke="#29364a" stroke-linecap="round" stroke-width="5"/>
+  <path d="M100 190V42" fill="none" stroke="#8492a6" stroke-dasharray="7 6" stroke-width="3"/>
+  <path d="M100 190V112L248 190" fill="none" stroke="#235db5" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+  <path d="M100 170H120V190" fill="none" stroke="#526785" stroke-width="2"/>
+  <text x="77" y="155" fill="#202b3c" font-family="Arial, sans-serif" font-size="18">x</text>
+  <text x="171" y="211" fill="#202b3c" font-family="Arial, sans-serif" font-size="18">a</text>
+  <text x="166" y="137" fill="#202b3c" font-family="Arial, sans-serif" font-size="18" transform="rotate(28 166 137)">l − x</text>
+</svg>

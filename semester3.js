@@ -272,8 +272,11 @@ function generateSemester3QuadraticCompleteValue() {
   const a = randomInt(1, 6);
   const b = randomInt(1, 16);
   const c = randomInt(-10, 10);
-  const exercise = cleanSigns(`$${a}x^2+${b}\\cdot x+${c}=0$`);
-  return [exercise, `$${simplifyFraction(b * b, 4 * a * a)}$`];
+  const exercise = `$${formatPolynomial([a, b, c])}=0$`;
+  const divisor = gcd(b * b, 4 * a * a);
+  const numerator = b * b / divisor;
+  const denominator = 4 * a * a / divisor;
+  return [exercise, denominator === 1 ? `$${numerator}$` : `$\\frac{${numerator}}{${denominator}}$`];
 }
 
 function generateSemester3QuadraticComplete() {
@@ -281,7 +284,7 @@ function generateSemester3QuadraticComplete() {
   let x2 = x1;
   while (x2 === x1) x2 = randomInt(-5, 10);
   const a = pick([-1, -2, -3, 1, 2, 3, 4, 5, 6, 7]);
-  const exercise = cleanSigns(`$${a}\\cdot x^2+${-(x1 + x2) * a}x+${x1 * x2 * a}=0$`);
+  const exercise = `$${formatPolynomial([a, -(x1 + x2) * a, x1 * x2 * a])}=0$`;
   return [exercise, `$x_1=${x1}, x_2=${x2}$`];
 }
 
@@ -292,14 +295,14 @@ function generateSemester3QuadraticFormula() {
   let c = randomInt(-10, 10);
   while (b * b - 4 * a * c < 0) c = randomInt(-10, 10);
   const discriminant = b * b - 4 * a * c;
-  const exercise = cleanSigns(`$${formatRational(a)}\\cdot x^2+${b}x+${c}=0$`);
+  const exercise = `$${formatPolynomial([a, b, c])}=0$`;
   const roots = Math.sqrt(discriminant);
   if (Number.isInteger(roots)) {
     const x1 = (-b + roots) / (2 * a);
     const x2 = (-b - roots) / (2 * a);
     return [exercise, `$D=${formatRational(discriminant)},\\ x_1=${formatRational(x1)},\\ x_2=${formatRational(x2)}$`];
   }
-  return [exercise, `$D=${formatRational(discriminant)},\\ x_{1,2}=\\frac{-${b}\\pm\\sqrt{${formatRational(discriminant)}}}{${formatRational(2 * a)}}$`];
+  return [exercise, `$D=${formatRational(discriminant)},\\ x_{1,2}=\\frac{${b === 0 ? "" : -b}\\pm\\sqrt{${formatRational(discriminant)}}}{${formatRational(2 * a)}}$`];
 }
 
 function generateSemester3BinomEquation() {
@@ -317,17 +320,17 @@ function generateSemester3BinomEquation() {
 
 const semester3Exercises = [
   { id: "generate_kreisaufgaben", topic: "Kreisgeometrie", label: "Kreisberechnungen", generate: generateKreisaufgaben },
-  { id: "generate_wurzelgleichungen", topic: "quadratische Gleichungen", label: "Wurzelgleichungen", generate: generateWurzelgleichungen },
-  { id: "lineare_substitution_gleichungen", topic: "quadratische Gleichungen", label: "Gleichungen mit linearer Substitution", generate: lineareSubstitutionGleichungen },
-  { id: "biquadratische_gleichungen", topic: "quadratische Gleichungen", label: "Biquadratische Gleichungen", generate: biquadratischeGleichungen },
-  { id: "dreipunkte_parabel", topic: "Quadratische Funktionen", label: "Parabel durch drei Punkte", generate: dreipunkteParabel },
-  { id: "scheitelpunktsform_skizzieren", topic: "Quadratische Funktionen", label: "Skizzieren in Scheitelpunktform", generate: scheitelpunktsformSkizzieren },
-  { id: "nullpunktsform_skizzieren", topic: "Quadratische Funktionen", label: "Skizzieren in Nullstellenform", generate: nullpunktsformSkizzieren },
-  { id: "wortparabel", topic: "Quadratische Funktionen", label: "Parabel-Worträtsel", generate: wordParabola },
-  { id: "parabel_challenge", topic: "Quadratische Funktionen", label: "Parabelaufgabe", generate: parabelChallenge },
-  { id: "3_03_quadratisches_erganzen_wert", topic: "Quadratische Gleichungen", label: "Quadratisches Ergänzen – Wert", generate: generateSemester3QuadraticCompleteValue },
-  { id: "3_04_quadratisch_erganzen", topic: "Quadratische Gleichungen", label: "Quadratisches Ergänzen – Gleichung lösen", generate: generateSemester3QuadraticComplete },
-  { id: "3_05_quadratische_gleichungen", topic: "Quadratische Gleichungen", label: "Quadratische Gleichungen", generate: generateSemester3QuadraticFormula },
-  { id: "3_02_binom_gleichungen", topic: "Quadratische Gleichungen", label: "Binom-Gleichungen", generate: generateSemester3BinomEquation },
+  { id: "generate_wurzelgleichungen", topic: "quadratische Gleichungen", label: "Wurzelgleichungen", generate: multiQuestion(generateWurzelgleichungen, "Lösen Sie die Gleichung.") },
+  { id: "lineare_substitution_gleichungen", topic: "quadratische Gleichungen", label: "Gleichungen mit linearer Substitution", generate: multiQuestion(lineareSubstitutionGleichungen, "Lösen Sie die Gleichung mit einer Substitution.", 2) },
+  { id: "biquadratische_gleichungen", topic: "quadratische Gleichungen", label: "Biquadratische Gleichungen", generate: multiQuestion(biquadratischeGleichungen, "Lösen Sie die Gleichung.") },
+  { id: "dreipunkte_parabel", topic: "quadratische Funktionen", label: "Parabel durch drei Punkte", generate: dreipunkteParabel },
+  { id: "scheitelpunktsform_skizzieren", topic: "quadratische Funktionen", label: "Skizzieren in Scheitelpunktform", generate: scheitelpunktsformSkizzieren },
+  { id: "nullpunktsform_skizzieren", topic: "quadratische Funktionen", label: "Skizzieren in Nullstellenform", generate: nullpunktsformSkizzieren },
+  { id: "wortparabel", topic: "quadratische Funktionen", label: "Parabel-Worträtsel", generate: wordParabola },
+  { id: "parabel_challenge", topic: "quadratische Funktionen", label: "Parabelaufgabe", generate: parabelChallenge },
+  { id: "3_03_quadratisches_erganzen_wert", topic: "quadratische Gleichungen", label: "Quadratisches Ergänzen – Wert", generate: multiQuestion(generateSemester3QuadraticCompleteValue, "Bestimmen Sie die quadratische Ergänzung.") },
+  { id: "3_04_quadratisch_erganzen", topic: "quadratische Gleichungen", label: "Quadratisches Ergänzen – Gleichung lösen", generate: multiQuestion(generateSemester3QuadraticComplete, "Lösen Sie die Gleichung durch quadratisches Ergänzen.", 2) },
+  { id: "3_05_quadratische_gleichungen", topic: "quadratische Gleichungen", label: "Quadratische Gleichungen", generate: multiQuestion(generateSemester3QuadraticFormula, "Lösen Sie die Gleichung.") },
+  { id: "3_02_binom_gleichungen", topic: "quadratische Gleichungen", label: "Binom-Gleichungen", generate: multiQuestion(generateSemester3BinomEquation, "Lösen Sie die Gleichung.") },
   { id: "additionsverfahren", topic: "Gleichungssysteme", label: "Lineares Gleichungssystem mit Additionsverfahren lösen", generate: additionsverfahren }
 ];

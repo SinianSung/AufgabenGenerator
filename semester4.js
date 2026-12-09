@@ -184,13 +184,13 @@ function generateSemester4DigitCount() {
 }
 
 const semester4Exercises = [
-  { id: "sinussatz", topic: "Trigonometrie II", label: "Sinussatz", generate: generateSemester4Sinussatz },
-  { id: "cosinussatz", topic: "Trigonometrie II", label: "Cosinussatz", generate: generateSemester4Cosinussatz },
-  { id: "cos_sin_satz", topic: "Trigonometrie II", label: "Sinus- und Cosinussatz", generate: generateSemester4SinusCosinusSatz },
-  { id: "trig_harmonischefunktionen", topic: "Trigonometrie II", label: "Harmonische Funktionen", generate: generateSemester4HarmonicFunction },
+  { id: "sinussatz", topic: "Trigonometrie II", label: "Sinussatz", generate: multiQuestion(generateSemester4Sinussatz, "Berechnen Sie die fehlenden Seiten und Winkel des Dreiecks."), image: { src: "images/dreieck_konv.png", alt: "Allgemeines Dreieck mit Ecken A, B, C, Seiten a, b, c und Winkeln alpha, beta, gamma" } },
+  { id: "cosinussatz", topic: "Trigonometrie II", label: "Cosinussatz", generate: multiQuestion(generateSemester4Cosinussatz, "Berechnen Sie die fehlenden Seiten und Winkel des Dreiecks."), image: { src: "images/dreieck_konv.png", alt: "Allgemeines Dreieck mit Ecken A, B, C, Seiten a, b, c und Winkeln alpha, beta, gamma" } },
+  { id: "cos_sin_satz", topic: "Trigonometrie II", label: "Sinus- und Cosinussatz", generate: multiQuestion(generateSemester4SinusCosinusSatz, "Berechnen Sie die fehlenden Seiten und Winkel des Dreiecks."), image: { src: "images/dreieck_konv.png", alt: "Allgemeines Dreieck mit Ecken A, B, C, Seiten a, b, c und Winkeln alpha, beta, gamma" } },
+  { id: "trig_harmonischefunktionen", topic: "Trigonometrie II", label: "Harmonische Funktionen", generate: multiQuestion(generateSemester4HarmonicFunction, "Bestimmen Sie Amplitude, Kreisfrequenz, Phasenverschiebung und Vertikalverschiebung.") },
   { id: "trig_gleichungen", topic: "Trigonometrie II", label: "Trigonometrische Gleichungen", generate: generateSemester4TrigEquation },
   { id: "theorie_umkehrfunktionen", topic: "Umkehrfunktionen", label: "Funktionstypen erkennen", generate: generateSemester4InverseTheory },
-  { id: "umkehrfunktion_bestimmen", topic: "Umkehrfunktionen", label: "Umkehrfunktion bestimmen", generate: generateSemester4InverseFunction },
+  { id: "umkehrfunktion_bestimmen", topic: "Umkehrfunktionen", label: "Umkehrfunktion bestimmen", generate: multiQuestion(generateSemester4InverseFunction, "Bestimmen Sie die Umkehrfunktion.") },
   { id: "quad_extremal", topic: "Extremalaufgaben", label: "Produktmaximum unter einer Nebenbedingung", generate: generateSemester4QuadraticExtremum },
   { id: "stellenzahl", topic: "Logarithmen und Exponentialgleichungen", label: "Stellenzahl einer Potenz", generate: generateSemester4DigitCount }
 ];

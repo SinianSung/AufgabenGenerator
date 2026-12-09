@@ -105,8 +105,7 @@ const semesters = [
   { id: "semester4", label: "Semester 4", exercises: semester4Exercises },
   { id: "semester5", label: "Semester 5", exercises: semester5Exercises },
   { id: "semester6", label: "Semester 6", exercises: semester6Exercises },
-  { id: "semester7", label: "Semester 7", exercises: semester7Exercises },
-  { id: "semester8", label: "Semester 8", exercises: semester8Exercises }
+  { id: "maturjahr", label: "Maturjahr", exercises: [...semester7Exercises, ...semester8Exercises] }
 ];
 
 const semesterSelector = document.querySelector("#semester-select");

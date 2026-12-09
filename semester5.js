@@ -207,6 +207,110 @@ function generateSemester5DivisibilityProbability() {
   return [exercise, result];
 }
 
+// Graph of f(x) = a·b^x + c through two grid points; the students read off the term.
+function generateSemester5ReadExponential() {
+  const v = randomInt(-6, 6) / 2; // asymptote y = v
+  const x1 = randomInt(-3, 3);
+  let y1 = v;
+  while (y1 === v) y1 = randomInt(-3, 3);
+  const x2 = x1 + randomInt(1, 8) / 2;
+  const deltaY = randomInt(1, 8) / 2;
+  let y2 = y1 < v ? y1 - deltaY : y1 + deltaY;
+  if (Math.random() > 0.5) [y1, y2] = [y2, y1];
+
+  const base = ((y2 - v) / (y1 - v)) ** (1 / (x2 - x1));
+  const factor = (y1 - v) / base ** x1;
+  const round = (value) => Number(value.toPrecision(4));
+  const shift = v === 0 ? "" : v > 0 ? `+${v}` : `-${Math.abs(v)}`;
+
+  const exercise = `Lesen Sie den Funktionsterm der Exponentialfunktion ab.\n{{exponential-graph:${v},${x1},${y1},${x2},${y2}}}`;
+  const result = [
+    `Asymptote: $y=${v}$, Punkte: $P_1(${x1}\\mid ${y1})$, $P_2(${x2}\\mid ${y2})$`,
+    `Ansatz $f(x)=a\\cdot b^{x}${shift}$, Punkte einsetzen und nach $a$ und $b$ auflösen:`,
+    `$f(x)\\approx ${round(factor)}\\cdot ${round(base)}^{x}${shift}$`
+  ].join("\n");
+  return [exercise, result];
+}
+
+// Graph of f(x) = a·log_b(x - x0) through (x0 + b^k1 | a·k1) and (x0 + b^k2 | a·k2).
+function generateSemester5ReadLogarithm() {
+  const [numerator, denominator] = pick([[1, 2], [2, 3], [3, 4], [3, 2], [2, 1], [3, 1], [4, 1], [5, 2]]);
+  const base = numerator / denominator;
+  const x0 = randomInt(-3, 3);
+  const a = pick([-1.5, -1, -0.5, 0.5, 1, 1.5]);
+  const k1 = randomInt(-2, 0);
+  const k2 = k1 + randomInt(1, 2);
+
+  const baseText = denominator === 1 ? String(numerator) : `\\frac{${numerator}}{${denominator}}`;
+  const argument = formatPolynomial([1, -x0]); // x-2, x+3, x
+  const factor = a === 1 ? "" : a === -1 ? "-" : `${a}\\cdot `;
+  const point = (k) => {
+    const x = x0 + base ** k;
+    return `(${Number(x.toFixed(4))}\\mid ${a * k})`;
+  };
+  // a·log_b(t) = (a / ln b)·ln(t): the same function can be written with other bases.
+  const lnFactor = Number((a / Math.log(base)).toPrecision(4));
+
+  const exercise = `Lesen Sie den Funktionsterm der Logarithmusfunktion ab.\n{{logarithm-graph:${x0},${a},${base},${k1},${k2}}}`;
+  const result = [
+    `Asymptote: $x=${x0}$, Punkte: $P_1${point(k1)}$, $P_2${point(k2)}$`,
+    `$f(x)=${factor}\\log_{${baseText}}(${argument})$`,
+    `Gleichwertig (andere Basis): $f(x)\\approx ${lnFactor}\\cdot \\ln(${argument})$`
+  ].join("\n");
+  return [exercise, result];
+}
+
+// Newton's law of heating/cooling: T(t) = U + (T0 - U)·q^t, determined from two measurements.
+function generateSemester5NewtonTemperature() {
+  const scenarios = [
+    { intro: "An einem Musikfestival kaufen Sie sich ein kaltes Getränk.", event: "Kauf", subject: "das Getränk", ambient: [25, 35], start: [4, 9] },
+    { intro: "Sie nehmen eine Flasche Milch aus dem Kühlschrank und stellen sie in die Küche.", event: "Herausnehmen", subject: "die Milch", ambient: [20, 24], start: [5, 8] },
+    { intro: "Eine kühle Wassermelone aus dem Keller wird auf die sonnige Terrasse gestellt.", event: "Hinausstellen", subject: "die Wassermelone", ambient: [28, 34], start: [11, 15] },
+    { intro: "Sie bestellen in einem Café einen heissen Tee.", event: "Servieren", subject: "der Tee", ambient: [19, 24], start: [65, 80] },
+    { intro: "Ein Topf Suppe wird vom Herd genommen.", event: "Wegnehmen vom Herd", subject: "die Suppe", ambient: [18, 22], start: [70, 85] },
+    { intro: "Eine Pizza wird aus dem Ofen genommen.", event: "Herausnehmen", subject: "die Pizza", ambient: [20, 23], start: [70, 90] }
+  ];
+  const scenario = pick(scenarios);
+  const ambient = randomInt(...scenario.ambient);
+  const t1 = randomInt(2, 10);
+  const delta = randomInt(3, 10);
+  const t2 = t1 + delta;
+  const temperature1 = randomInt(...scenario.start);
+
+  // Second measurement: whole degrees, the gap to the ambient temperature shrinks to 55–92 %.
+  const gap1 = temperature1 - ambient;
+  const candidates = [];
+  for (let temperature = temperature1; temperature !== ambient; temperature += Math.sign(-gap1)) {
+    const ratio = (temperature - ambient) / gap1;
+    if (ratio >= 0.55 && ratio <= 0.92) candidates.push(temperature);
+  }
+  if (candidates.length === 0) return generateSemester5NewtonTemperature();
+  const temperature2 = pick(candidates);
+  const gap2 = temperature2 - ambient;
+  const askedTime = t2 + 5 * randomInt(1, 9); // 15 ... 60 min
+  const warming = gap1 < 0;
+
+  const q = (gap2 / gap1) ** (1 / delta);
+  const initialGap = gap1 / q ** t1; // T0 - U
+  const temperatureAt = (t) => ambient + initialGap * q ** t;
+  const formatGap = initialGap < 0 ? `-${Math.abs(initialGap).toFixed(2)}` : `+${initialGap.toFixed(2)}`;
+
+  const exercise = [
+    `${scenario.intro} ${t1} Minuten nach dem ${scenario.event} hat ${scenario.subject} eine Temperatur von ${temperature1} °C. Nach weiteren ${delta} Minuten ist die Temperatur auf ${temperature2} °C ${warming ? "gestiegen" : "gesunken"}. Umgebungstemperatur: ${ambient} °C`,
+    "a) Geben Sie die Formel für den Temperaturverlauf an.",
+    `b) Welche Temperatur hat ${scenario.subject} nach ${askedTime} Minuten?`
+  ].join("\n");
+
+  const result = [
+    `a) Ansatz: $T(t)=U+(T_0-U)\\cdot q^{t}$ mit $U=${ambient}$ ($t$ in Minuten)`,
+    `Aus $T(${t1})=${temperature1}$ und $T(${t2})=${temperature2}$: $q^{${delta}}=\\frac{${temperature2}-${ambient}}{${temperature1}-${ambient}}=\\frac{${Math.abs(gap2)}}{${Math.abs(gap1)}}$, also $q=\\left(\\frac{${Math.abs(gap2)}}{${Math.abs(gap1)}}\\right)^{\\frac{1}{${delta}}}\\approx ${q.toFixed(4)}$`,
+    `$T_0-U=\\frac{${gap1}}{q^{${t1}}}\\approx ${initialGap.toFixed(2)}$`,
+    `$T(t)\\approx ${ambient}${formatGap}\\cdot ${q.toFixed(4)}^{t}$`,
+    `b) $T(${askedTime})\\approx ${temperatureAt(askedTime).toFixed(1)}$ °C`
+  ].join("\n");
+  return [exercise, result];
+}
+
 const semester5Exercises = [
   { id: "zerstauber", topic: "Stereometrie", label: "Tröpfchen im Zerstäuber", generate: generateSemester5Atomizer },
   { id: "gartenweg", topic: "Stereometrie", label: "Kies für einen Gartenweg", generate: generateSemester5GardenPath },
@@ -220,5 +324,8 @@ const semester5Exercises = [
   { id: "vierfeldertafel", topic: "Wahrscheinlichkeit", label: "Vierfeldertafel", generate: generateSemester5FourFieldTable },
   { id: "bayes", topic: "Wahrscheinlichkeit", label: "Satz von Bayes", generate: generateSemester5Bayes },
   { id: "stochastisch_unabhaengig", topic: "Wahrscheinlichkeit", label: "Stochastisch unabhängige Ereignisse", generate: generateSemester5IndependentEvents },
-  { id: "aufgabe_teilbarkeit", topic: "Wahrscheinlichkeit", label: "Teilbarkeitswahrscheinlichkeit", generate: generateSemester5DivisibilityProbability }
+  { id: "aufgabe_teilbarkeit", topic: "Wahrscheinlichkeit", label: "Teilbarkeitswahrscheinlichkeit", generate: generateSemester5DivisibilityProbability },
+  { id: "read_exponential", topic: "Exponential- und Logarithmusfunktionen", label: "Exponentialfunktion ablesen", generate: generateSemester5ReadExponential },
+  { id: "read_logarithm", topic: "Exponential- und Logarithmusfunktionen", label: "Logarithmusfunktion ablesen", generate: generateSemester5ReadLogarithm },
+  { id: "temperaturverlauf", topic: "Exponential- und Logarithmusfunktionen", label: "Erwärmen und Abkühlen (Temperaturverlauf)", generate: generateSemester5NewtonTemperature }
 ];

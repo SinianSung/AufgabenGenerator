@@ -539,6 +539,11 @@ pre {
     background: #fff;
   }
 
+  /* Segoe UI renders I and l too heavy in many PDF viewers; Arial prints cleanly. */
+  :root {
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  }
+
   body {
     min-width: 0;
   }

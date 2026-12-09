@@ -52,6 +52,32 @@ function renderMarkdown(container, source, image = null) {
       continue;
     }
 
+    const exponentialDirective = lines[index].match(/^\{\{exponential-graph:(.+)\}\}$/);
+    if (exponentialDirective) {
+      const values = exponentialDirective[1].split(",").map(Number);
+      const [v, x1, y1, x2, y2] = values;
+      if (values.length !== 5 || values.some((value) => !Number.isFinite(value))
+        || x1 === x2 || y1 === v || (y1 - v) * (y2 - v) <= 0) {
+        throw new Error("Invalid exponential graph data.");
+      }
+      outputContainer.append(renderExponentialGraph(v, x1, y1, x2, y2));
+      index += 1;
+      continue;
+    }
+
+    const logarithmDirective = lines[index].match(/^\{\{logarithm-graph:(.+)\}\}$/);
+    if (logarithmDirective) {
+      const values = logarithmDirective[1].split(",").map(Number);
+      const [x0, a, base, k1, k2] = values;
+      if (values.length !== 5 || values.some((value) => !Number.isFinite(value))
+        || a === 0 || base <= 0 || base === 1 || k1 === k2) {
+        throw new Error("Invalid logarithm graph data.");
+      }
+      outputContainer.append(renderLogarithmGraph(x0, a, base, k1, k2));
+      index += 1;
+      continue;
+    }
+
     const riemannDirective = lines[index].match(/^\{\{riemann-graph:(.+)\}\}$/);
     if (riemannDirective) {
       const parts = riemannDirective[1].split(",");
@@ -76,7 +102,9 @@ function renderMarkdown(container, source, image = null) {
     }
 
     const paragraphLines = [];
-    while (index < lines.length && lines[index].trim() && !isTableRow(lines[index])) {
+    // A paragraph ends at a blank line, a table or a graph directive ({{...}} on its own line).
+    while (index < lines.length && lines[index].trim() && !isTableRow(lines[index])
+      && (paragraphLines.length === 0 || !/^\{\{.+\}\}$/.test(lines[index].trim()))) {
       paragraphLines.push(lines[index]);
       index += 1;
     }
@@ -131,14 +159,19 @@ function getQuadraticGraphBounds(a, b, c) {
   };
 }
 
-function createCoordinatePlane(bounds, graphClass, ariaLabel) {
+// `step`: fixed grid spacing (e.g. 1 for reading off points); otherwise chosen automatically.
+function createCoordinatePlane(bounds, graphClass, ariaLabel, step = null) {
   const namespace = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(namespace, "svg");
   const width = 520;
   const height = 420;
   const plot = { left: 48, right: 500, top: 40, bottom: 380 };
-  const xRange = graphAxisRange(bounds.xMinimum, bounds.xMaximum);
-  const yRange = graphAxisRange(bounds.yMinimum, bounds.yMaximum);
+  const xRange = step
+    ? { minimum: bounds.xMinimum, maximum: bounds.xMaximum, step }
+    : graphAxisRange(bounds.xMinimum, bounds.xMaximum);
+  const yRange = step
+    ? { minimum: bounds.yMinimum, maximum: bounds.yMaximum, step }
+    : graphAxisRange(bounds.yMinimum, bounds.yMaximum);
   const xPosition = (x) => plot.left + (x - xRange.minimum) / (xRange.maximum - xRange.minimum) * (plot.right - plot.left);
   const yPosition = (y) => plot.top + (yRange.maximum - y) / (yRange.maximum - yRange.minimum) * (plot.bottom - plot.top);
 
@@ -147,7 +180,7 @@ function createCoordinatePlane(bounds, graphClass, ariaLabel) {
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", ariaLabel);
 
-  const add = (name, attributes, parent = svg) => {
+  const createElement = (name, attributes, parent) => {
     const element = document.createElementNS(namespace, name);
     for (const [attribute, value] of Object.entries(attributes)) element.setAttribute(attribute, value);
     parent.append(element);
@@ -158,6 +191,24 @@ function createCoordinatePlane(bounds, graphClass, ariaLabel) {
     return Array.from({ length: count + 1 }, (_, index) => Number((range.minimum + index * range.step).toPrecision(10)));
   };
   const labelValue = (value) => Math.abs(value) < 1e-10 ? "0" : String(Number(value.toPrecision(5)));
+
+  // Layers: grid and axes, then the plotted content (curves, points), then the labels on top.
+  const gridLayer = createElement("g", {}, svg);
+  const plotLayer = createElement("g", {}, svg);
+  const labelLayer = createElement("g", {
+    fill: "#263448",
+    stroke: "#fff",
+    "stroke-width": 4,
+    "stroke-linejoin": "round",
+    "paint-order": "stroke"
+  }, svg);
+  // Grid drawing below; callers add their content to the plot layer.
+  let add = (name, attributes, parent = gridLayer) => createElement(name, attributes, parent);
+  const addLabel = (text, attributes) => {
+    const label = createElement("text", attributes, labelLayer);
+    label.textContent = text;
+    return label;
+  };
 
   add("rect", {
     x: plot.left,
@@ -174,11 +225,9 @@ function createCoordinatePlane(bounds, graphClass, ariaLabel) {
         x1: xPosition(x), y1: plot.top, x2: xPosition(x), y2: plot.bottom,
         stroke: "#dce4ef", "stroke-width": 1
       });
-      const label = add("text", {
-        x: xPosition(x), y: yPosition(0) + 17, "text-anchor": "middle",
-        fill: "#263448", "font-size": 12
+      addLabel(labelValue(x), {
+        x: xPosition(x), y: yPosition(0) + 20, "text-anchor": "middle", "font-size": 15
       });
-      label.textContent = labelValue(x);
     }
     add("line", {
       x1: xPosition(x), y1: yPosition(0) - 4, x2: xPosition(x), y2: yPosition(0) + 4,
@@ -192,11 +241,9 @@ function createCoordinatePlane(bounds, graphClass, ariaLabel) {
         x1: plot.left, y1: yPosition(y), x2: plot.right, y2: yPosition(y),
         stroke: "#dce4ef", "stroke-width": 1
       });
-      const label = add("text", {
-        x: xPosition(0) - 8, y: yPosition(y) + 4, "text-anchor": "end",
-        fill: "#263448", "font-size": 12
+      addLabel(labelValue(y), {
+        x: xPosition(0) - 8, y: yPosition(y) + 5, "text-anchor": "end", "font-size": 15
       });
-      label.textContent = labelValue(y);
     }
     add("line", {
       x1: xPosition(0) - 4, y1: yPosition(y), x2: xPosition(0) + 4, y2: yPosition(y),
@@ -212,17 +259,15 @@ function createCoordinatePlane(bounds, graphClass, ariaLabel) {
     x1: xPosition(0), y1: plot.top, x2: xPosition(0), y2: plot.bottom,
     stroke: "#263448", "stroke-width": 2
   });
-  const xAxisLabel = add("text", {
-    x: plot.right - 4, y: yPosition(0) - 8, "text-anchor": "end",
-    fill: "#263448", "font-size": 14
+  // Axis names outside the plot area, so they never collide with tick labels.
+  addLabel("x", {
+    x: plot.right + 6, y: yPosition(0) + 5, "font-size": 17, "font-style": "italic"
   });
-  xAxisLabel.textContent = "x";
-  const yAxisLabel = add("text", {
-    x: xPosition(0) + 8, y: plot.top + 13,
-    fill: "#263448", "font-size": 14
+  addLabel("y", {
+    x: xPosition(0), y: plot.top - 10, "text-anchor": "middle", "font-size": 17, "font-style": "italic"
   });
-  yAxisLabel.textContent = "y";
 
+  add = (name, attributes, parent = plotLayer) => createElement(name, attributes, parent);
   return { svg, add, plot, xRange, yRange, xPosition, yPosition };
 }
 
@@ -321,6 +366,100 @@ function renderQuadraticFunctionGraph(a, b, c) {
     stroke: "#c43c35",
     "stroke-width": 2
   });
+  return graph.svg;
+}
+
+let graphClipCounter = 0;
+
+// y-axis from -5 to 5, extended only if a marked value lies on or beyond that border.
+function readingGraphYRange(values) {
+  const lowest = Math.min(...values);
+  const highest = Math.max(...values);
+  return {
+    yMinimum: lowest > -5 ? -5 : Math.floor(lowest) - 1,
+    yMaximum: highest < 5 ? 5 : Math.ceil(highest) + 1
+  };
+}
+
+// Red curve y = evaluate(x) through the given x values, clipped to the plot area
+// (exponential and logarithm curves leave it very quickly on one side).
+function addClippedCurve(graph, evaluate, xValues) {
+  const { add, plot, xPosition, yPosition } = graph;
+  graphClipCounter += 1;
+  const clipId = `graph-clip-${graphClipCounter}`;
+  const clip = add("clipPath", { id: clipId }, add("defs", {}));
+  add("rect", { x: plot.left, y: plot.top, width: plot.right - plot.left, height: plot.bottom - plot.top }, clip);
+
+  const points = xValues.map((x) => {
+    const y = Math.max(Math.min(evaluate(x), 1e4), -1e4); // avoid huge SVG coordinates
+    return `${xPosition(x)},${yPosition(y)}`;
+  });
+  add("polyline", {
+    points: points.join(" "),
+    fill: "none",
+    stroke: "#c43c35",
+    "stroke-width": 2.5,
+    "clip-path": `url(#${clipId})`
+  });
+}
+
+function addGraphPoints(graph, points) {
+  for (const [x, y] of points) {
+    graph.add("circle", { cx: graph.xPosition(x), cy: graph.yPosition(y), r: 4.5, fill: "#111" });
+  }
+}
+
+// Graph of f(x) = a·log_b(x - x0) with the asymptote x = x0 and the points
+// (x0 + b^k1 | a·k1), (x0 + b^k2 | a·k2), on a grid with unit steps.
+function renderLogarithmGraph(x0, a, base, k1, k2) {
+  const evaluate = (x) => a * Math.log(x - x0) / Math.log(base);
+  const points = [[x0 + base ** k1, a * k1], [x0 + base ** k2, a * k2]];
+  const xs = [0, x0, ...points.map(([x]) => x)];
+  const xMinimum = Math.floor(Math.min(...xs)) - 1;
+  const xMaximum = Math.ceil(Math.max(...xs)) + 1;
+  const graph = createCoordinatePlane(
+    { xMinimum, xMaximum, ...readingGraphYRange(points.map(([, y]) => y)) },
+    "coordinate-plane logarithm-graph",
+    "Graph einer Logarithmusfunktion mit senkrechter Asymptote und zwei markierten Punkten",
+    1
+  );
+  graph.add("line", {
+    x1: graph.xPosition(x0), y1: graph.plot.top, x2: graph.xPosition(x0), y2: graph.plot.bottom,
+    stroke: "#235db5", "stroke-width": 2, "stroke-dasharray": "8 5"
+  });
+  // Draw from right next to the asymptote: distances from x0 spaced logarithmically
+  // (dense near the asymptote, where the curve is steep); clipping cuts it at the plot edge.
+  const nearest = 1e-6;
+  const farthest = xMaximum - x0;
+  const xValues = Array.from({ length: 801 }, (_, index) => x0 + nearest * (farthest / nearest) ** (index / 800));
+  addClippedCurve(graph, evaluate, xValues);
+  addGraphPoints(graph, points);
+  return graph.svg;
+}
+
+// Graph of f(x) = a·b^x + v through (x1|y1) and (x2|y2), with the asymptote y = v,
+// on a grid with unit steps so the points can be read off.
+function renderExponentialGraph(v, x1, y1, x2, y2) {
+  const base = ((y2 - v) / (y1 - v)) ** (1 / (x2 - x1));
+  const factor = (y1 - v) / base ** x1;
+  const evaluate = (x) => factor * base ** x + v;
+  const graph = createCoordinatePlane(
+    {
+      xMinimum: Math.min(base > 1 ? -10 : -5, Math.floor(Math.min(x1, x2)) - 1),
+      xMaximum: Math.max(base > 1 ? 5 : 10, Math.ceil(Math.max(x1, x2)) + 1),
+      ...readingGraphYRange([v, y1, y2])
+    },
+    "coordinate-plane exponential-graph",
+    "Graph einer Exponentialfunktion mit Asymptote und zwei markierten Punkten",
+    1
+  );
+  graph.add("line", {
+    x1: graph.plot.left, y1: graph.yPosition(v), x2: graph.plot.right, y2: graph.yPosition(v),
+    stroke: "#235db5", "stroke-width": 2, "stroke-dasharray": "8 5"
+  });
+  const { minimum, maximum } = graph.xRange;
+  addClippedCurve(graph, evaluate, Array.from({ length: 601 }, (_, index) => minimum + (maximum - minimum) * index / 600));
+  addGraphPoints(graph, [[x1, y1], [x2, y2]]);
   return graph.svg;
 }
 
@@ -507,6 +646,13 @@ function appendInlineMarkdown(parent, text) {
 
 const bareMathCommands = new Set(["Rightarrow"]);
 
+const greekLetters = {
+  alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ϵ", varepsilon: "ε", zeta: "ζ", eta: "η",
+  theta: "θ", iota: "ι", kappa: "κ", lambda: "λ", mu: "μ", nu: "ν", xi: "ξ", pi: "π", rho: "ρ",
+  sigma: "σ", tau: "τ", upsilon: "υ", phi: "φ", varphi: "φ", chi: "χ", psi: "ψ", omega: "ω",
+  Gamma: "Γ", Delta: "Δ", Theta: "Θ", Lambda: "Λ", Xi: "Ξ", Pi: "Π", Sigma: "Σ", Phi: "Φ", Psi: "Ψ", Omega: "Ω"
+};
+
 function mathElement(name) {
   return document.createElementNS(mathMlNamespace, name);
 }
@@ -520,6 +666,8 @@ function mathToken(name, text) {
 function renderLatex(source, display = "inline") {
   const math = mathElement("math");
   math.setAttribute("display", display);
+  // Inline formula at display size (full-size fractions), e.g. "$\displaystyle \frac{1}{x}$".
+  if (/^\s*\\displaystyle\b/.test(source)) math.setAttribute("displaystyle", "true");
   const row = mathElement("mrow");
   row.append(new LatexParser(source).parse());
   math.append(row);
@@ -738,16 +886,13 @@ class LatexParser {
       functionName.setAttribute("mathvariant", "normal");
       return functionName;
     }
-    if (command === "pi") return mathToken("mi", "π");
-    if (command === "alpha") return mathToken("mi", "α");
-    if (command === "beta") return mathToken("mi", "β");
-    if (command === "mu") return mathToken("mi", "μ");
-    if (command === "theta") return mathToken("mi", "θ");
-    if (command === "sigma") return mathToken("mi", "σ");
-    if (command === "Delta") return mathToken("mi", "Δ");
-    if (command === "lambda") return mathToken("mi", "λ");
-    if (command === "varphi" || command === "phi") return mathToken("mi", "φ");
-    if (command === "omega") return mathToken("mi", "ω");
+    if (Object.hasOwn(greekLetters, command)) return mathToken("mi", greekLetters[command]);
+    if (command === "%") return mathToken("mo", "%");
+    if (command === " ") {
+      const space = mathElement("mspace");
+      space.setAttribute("width", "0.25em");
+      return space;
+    }
     if (command === "infty") return mathToken("mo", "∞");
     if (command === ",") return mathElement("mspace");
     if (command === "{") return mathToken("mo", "{");

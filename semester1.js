@@ -213,9 +213,12 @@ function semester1GenerateAufgabenFraction() {
     const numerator = numeratorTop * denominatorBottom;
     const denominator = denominatorTop * numeratorBottom;
     const divisor = semester1Gcd(numerator, denominator);
-    const exercise = semester1Uniform(0, 1) > 0.5
+    // Show the top as a decimal only when that is exact (e.g. 4.5, 0.125, not 0.333 for 1/3).
+    const topValue = numeratorTop / denominatorTop;
+    const topIsExactDecimal = Math.abs(topValue * 1000 - Math.round(topValue * 1000)) < 1e-9;
+    const exercise = semester1Uniform(0, 1) > 0.5 || !topIsExactDecimal
         ? `$\\frac{\\hspace{2mm}\\frac{${numeratorTop}}{${denominatorTop}}\\hspace{2mm}}{\\frac{${numeratorBottom}}{${denominatorBottom}}}$`
-        : `$\\frac{${semester1Fixed(numeratorTop / denominatorTop, 3)}}{\\frac{${numeratorBottom}}{${denominatorBottom}}}$`;
+        : `$\\frac{${Number(topValue.toFixed(3))}}{\\frac{${numeratorBottom}}{${denominatorBottom}}}$`;
     return [exercise, `$\\frac{${numerator / divisor}}{${denominator / divisor}}$`];
 }
 
@@ -531,22 +534,6 @@ function semester1ScientificNotationEinzeln() {
     return [number, answer];
 }
 
-// Polynomial with coefficients [highest power, ..., constant] in x, e.g. [2, 0, -3] -> "2x^2-3".
-function semester1FormatPolynomial(coefficients) {
-    const degree = coefficients.length - 1;
-    let text = "";
-    coefficients.forEach((coefficient, index) => {
-        if (coefficient === 0) return;
-        const power = degree - index;
-        const variable = power === 0 ? "" : power === 1 ? "x" : `x^${power}`;
-        let number = String(Math.abs(coefficient));
-        if (variable && Math.abs(coefficient) === 1) number = "";
-        const sign = coefficient < 0 ? "-" : text ? "+" : "";
-        text += `${sign}${number}${variable}`;
-    });
-    return text || "0";
-}
-
 function semester1KlammernAusmultiplizieren() {
     const numbers = [-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     const labels = ["a", "b", "c", "d", "e"];
@@ -558,8 +545,8 @@ function semester1KlammernAusmultiplizieren() {
         while (b === a) b = semester1Choice(numbers);
         const A = semester1Choice(numbers);
         const B = semester1Choice(numbers);
-        const product = `(${semester1FormatPolynomial([a, A])})(${semester1FormatPolynomial([b, B])})`;
-        const expanded = semester1FormatPolynomial([a * b, a * B + b * A, A * B]);
+        const product = `(${formatPolynomial([a, A])})(${formatPolynomial([b, B])})`;
+        const expanded = formatPolynomial([a * b, a * B + b * A, A * B]);
         exerciseLines.push(`${label}) $${product}$`);
         solutionLines.push(`${label}) $${product}=${expanded}$`);
     }
@@ -982,43 +969,43 @@ const semester1Exercises = [
     { id: "1_04_wissenschaftliche darstellung", topic: "Grundlagen", label: "Wissenschaftliche Darstellung", generate: semester1ScientificNotation },
     { id: "1_05_venn-diagramm", topic: "Grundlagen", label: "Venn-Diagramm", generate: semester1GenerateVenndiagramm },
     { id: "1_06_zahlmengen", topic: "Grundlagen", label: "Zahlmengen", generate: semester1GenerateZahlmengen },
-    { id: "1_07_intervall_schreibweise", topic: "Grundlagen", label: "Intervallschreibweise", generate: semester1GenerateIntervallsaufgaben },
-    { id: "1_08_quotienten_addieren", topic: "Grundlagen", label: "Brüche addieren", generate: semester1GenerateAddFractions },
-    { id: "1_09_quotienten_potenz", topic: "Grundlagen", label: "Quotienten potenzieren", generate: semester1GenerateQuotientPotenzen },
-    { id: "1_10_quotienten_vereinfachen", topic: "Grundlagen", label: "Doppelbrüche vereinfachen", generate: semester1GenerateAufgabenFraction },
-    { id: "1_11_betrags_gleichungen", topic: "Grundlagen", label: "Betragsungleichungen", generate: semester1GenerateAbsolutAufgaben },
-    { id: "1_12_betrags_gleichungen_schwer", topic: "Grundlagen", label: "Betragsgleichungen", generate: semester1GenerateBetragsgleichungen },
-    { id: "1_13_summation", topic: "Terme", label: "Summationen", generate: semester1GenerateSummation },
-    { id: "1_14_grad_terme", topic: "Terme", label: "Grad eines Terms", generate: semester1GeneratePolynomgrad },
-    { id: "1_22_binomischer_lehrsatz", topic: "Terme", label: "Binomischer Lehrsatz", generate: semester1GenerateBinomLehrsatz },
+    { id: "1_07_intervall_schreibweise", topic: "Grundlagen", label: "Intervallschreibweise", generate: multiQuestion(semester1GenerateIntervallsaufgaben, "Schreiben Sie die Menge als Intervall bzw. das Intervall als Menge.") },
+    { id: "1_08_quotienten_addieren", topic: "Grundlagen", label: "Brüche addieren", generate: multiQuestion(semester1GenerateAddFractions, "Berechnen Sie und kürzen Sie das Ergebnis vollständig.") },
+    { id: "1_09_quotienten_potenz", topic: "Grundlagen", label: "Quotienten potenzieren", generate: multiQuestion(semester1GenerateQuotientPotenzen, "Berechnen Sie.") },
+    { id: "1_10_quotienten_vereinfachen", topic: "Grundlagen", label: "Doppelbrüche vereinfachen", generate: multiQuestion(semester1GenerateAufgabenFraction, "Vereinfachen Sie den Doppelbruch.") },
+    { id: "1_11_betrags_gleichungen", topic: "Grundlagen", label: "Betragsungleichungen", generate: multiQuestion(semester1GenerateAbsolutAufgaben, "Lösen Sie die Ungleichung.") },
+    { id: "1_12_betrags_gleichungen_schwer", topic: "Grundlagen", label: "Betragsgleichungen", generate: multiQuestion(semester1GenerateBetragsgleichungen, "Lösen Sie die Gleichung.") },
+    { id: "1_13_summation", topic: "Terme", label: "Summationen", generate: multiQuestion(semester1GenerateSummation, "Berechnen Sie die Summe.") },
+    { id: "1_14_grad_terme", topic: "Terme", label: "Grad eines Terms", generate: multiQuestion(semester1GeneratePolynomgrad, "Bestimmen Sie den Grad des Terms.") },
+    { id: "1_22_binomischer_lehrsatz", topic: "Terme", label: "Binomischer Lehrsatz", generate: multiQuestion(semester1GenerateBinomLehrsatz, "Multiplizieren Sie mit dem binomischen Lehrsatz aus.", 2) },
     { id: "1_25_summen_faktorisieren", topic: "Terme", label: "Klammern ausmultiplizieren", generate: semester1KlammernAusmultiplizieren },
-    { id: "1_28_potenzen_vereinfachen_mul", topic: "Terme", label: "Potenzen multiplizieren", generate: () => semester1GeneratePotenzenVereinfachen("mul") },
-    { id: "1_29_potenzen_vereinfachen_div", topic: "Terme", label: "Potenzen dividieren", generate: () => semester1GeneratePotenzenVereinfachen("div") },
-    { id: "1_30_potenzen_vereinfachen_exp", topic: "Terme", label: "Potenzen potenzieren", generate: semester1GanzzahligeExponenten },
-    { id: "1_31_partiel_radizieren", topic: "Terme", label: "Partielles Radizieren", generate: semester1GeneratePartiellRadizieren },
-    { id: "1_32_einfaches_partielles_radizieren", topic: "Terme", label: "Einfaches partielles Radizieren", generate: semester1GenerateEinfachPartiellRadizieren },
-    { id: "1_33_quadratfreie_wurzeln", topic: "Terme", label: "Quadratfreie Wurzeln", generate: semester1SquareFree },
-    { id: "1_34_teilsummen_faktorisieren", topic: "Terme", label: "Teilsummen faktorisieren", generate: semester1FaktorisierenTeilsummen },
-    { id: "1_35_teilsummen_faktorisieren_binom", topic: "Terme", label: "Teilsummen binomisch faktorisieren", generate: semester1FaktorisierenTeilsummenBinom },
-    { id: "1_36_wurzelbrueche_einfach", topic: "Terme", label: "Wurzelbrüche einfach", generate: semester1SimpleFraction },
-    { id: "1_37_wurzelbrueche", topic: "Terme", label: "Wurzelbrüche", generate: semester1NormalFraction },
-    { id: "1_50_einfaches_dreieck", topic: "Geometrie", label: "Satz des Pythagoras", generate: semester1GenerateSimplePythagoras, image: { src: "../images/konventionelles_rechtwinkliges_dreieck.png", alt: "Right-angled triangle labeled a, b and c" } },
-    { id: "1_51_hypo mit kfacher kathete", topic: "Geometrie", label: "Hypotenuse mit mehrfacher Kathete", generate: semester1DreieckMitHypothenuse, image: { src: "../images/konventionelles_rechtwinkliges_dreieck.png", alt: "Right-angled triangle labeled a, b and c" } },
-    { id: "1_52_leiteraufgabe", topic: "Geometrie", label: "Leiteraufgabe", generate: semester1Leiteraufgabe, image: { src: "../images/pythagoras_ladder.svg", alt: "A ladder leaning against a wall forms a right triangle" } },
-    { id: "1_53_pythagoras_knickstelle", topic: "Geometrie", label: "Pythagoras an der Knickstelle", generate: semester1AufgabeHalm, image: { src: "../images/pythagoras_broken_stick.svg", alt: "A bent stick forms a right triangle with the ground" } },
+    { id: "1_28_potenzen_vereinfachen_mul", topic: "Terme", label: "Potenzen multiplizieren", generate: multiQuestion(() => semester1GeneratePotenzenVereinfachen("mul"), "Vereinfachen Sie.") },
+    { id: "1_29_potenzen_vereinfachen_div", topic: "Terme", label: "Potenzen dividieren", generate: multiQuestion(() => semester1GeneratePotenzenVereinfachen("div"), "Vereinfachen Sie.") },
+    { id: "1_30_potenzen_vereinfachen_exp", topic: "Terme", label: "Potenzen potenzieren", generate: multiQuestion(semester1GanzzahligeExponenten, "Vereinfachen Sie.") },
+    { id: "1_31_partiel_radizieren", topic: "Terme", label: "Partielles Radizieren", generate: multiQuestion(semester1GeneratePartiellRadizieren, "Ziehen Sie die Wurzel teilweise (partielles Radizieren).") },
+    { id: "1_32_einfaches_partielles_radizieren", topic: "Terme", label: "Einfaches partielles Radizieren", generate: multiQuestion(semester1GenerateEinfachPartiellRadizieren, "Vereinfachen Sie die Wurzel.") },
+    { id: "1_33_quadratfreie_wurzeln", topic: "Terme", label: "Quadratfreie Wurzeln", generate: multiQuestion(semester1SquareFree, "Vereinfachen Sie die Wurzel so weit wie möglich.") },
+    { id: "1_34_teilsummen_faktorisieren", topic: "Terme", label: "Teilsummen faktorisieren", generate: multiQuestion(semester1FaktorisierenTeilsummen, "Faktorisieren Sie den Term.") },
+    { id: "1_35_teilsummen_faktorisieren_binom", topic: "Terme", label: "Teilsummen binomisch faktorisieren", generate: multiQuestion(semester1FaktorisierenTeilsummenBinom, "Faktorisieren Sie den Term.") },
+    { id: "1_36_wurzelbrueche_einfach", topic: "Terme", label: "Wurzelbrüche einfach", generate: multiQuestion(semester1SimpleFraction, "Machen Sie den Nenner rational.") },
+    { id: "1_37_wurzelbrueche", topic: "Terme", label: "Wurzelbrüche", generate: multiQuestion(semester1NormalFraction, "Machen Sie den Nenner rational.") },
+    { id: "1_50_einfaches_dreieck", topic: "Geometrie", label: "Satz des Pythagoras", generate: semester1GenerateSimplePythagoras, image: { src: "images/konventionelles_rechtwinkliges_dreieck.png", alt: "Right-angled triangle labeled a, b and c" } },
+    { id: "1_51_hypo mit kfacher kathete", topic: "Geometrie", label: "Hypotenuse mit mehrfacher Kathete", generate: semester1DreieckMitHypothenuse, image: { src: "images/konventionelles_rechtwinkliges_dreieck.png", alt: "Right-angled triangle labeled a, b and c" } },
+    { id: "1_52_leiteraufgabe", topic: "Geometrie", label: "Leiteraufgabe", generate: semester1Leiteraufgabe, image: { src: "images/pythagoras_ladder.svg", alt: "A ladder leaning against a wall forms a right triangle" } },
+    { id: "1_53_pythagoras_knickstelle", topic: "Geometrie", label: "Pythagoras an der Knickstelle", generate: semester1AufgabeHalm, image: { src: "images/pythagoras_broken_stick.svg", alt: "A bent stick forms a right triangle with the ground" } },
     { id: "1_54_flaeche_gleichseitiges_dreieck", topic: "Geometrie", label: "Fläche gleichseitiges Dreieck", generate: semester1FlaecheGleichseitigesDreieck },
     { id: "1_55_gleichschenkliges_dreieck", topic: "Geometrie", label: "Fläche gleichschenkliges Dreieck", generate: semester1FlaecheGleichschenkligesDreieck },
-    { id: "1_56_three_quartercircles", topic: "Geometrie", label: "Drei Viertelkreise", generate: semester1ThreeQuartercircles },
-    { id: "1_57_kreissehne", topic: "Geometrie", label: "Kreissehne", generate: semester1AufgabeKreissehne },
+    { id: "1_56_three_quartercircles", topic: "Geometrie", label: "Drei Viertelkreise", generate: semester1ThreeQuartercircles, image: { src: "images/pythagoras_three_quartercircles.jpg", alt: "Rechteck mit drei sich berührenden Viertelkreisen, Radien x und r" } },
+    { id: "1_57_kreissehne", topic: "Geometrie", label: "Kreissehne", generate: semester1AufgabeKreissehne, image: { src: "images/kreissehne.png", alt: "Kreis mit Radius r, Sehne s und Abstand h vom Mittelpunkt" } },
     { id: "1_58_streckungsaufgabe", topic: "Geometrie", label: "Streckungsaufgaben", generate: semester1Streckungsaufgaben },
     { id: "1_59_strahlensatz", topic: "Geometrie", label: "Strahlensatz-Tabelle", generate: semester1GenerateStrahlensatz },
-    { id: "1_61_strahlensatzaufgabe_kreuz", topic: "Geometrie", label: "Strahlensatzaufgabe", generate: semester1StrahlensatzAufgabe },
-    { id: "1_62_umrechnung_bogenmass", topic: "Trigonometrie", label: "Bogenmass umrechnen", generate: semester1UmrechnungBogenmass },
-    { id: "1_63_rechtwinkligesDreieck", topic: "Trigonometrie", label: "Rechtwinkliges Dreieck", generate: semester1GenerateAufgabeDreieck, image: { src: "../images/konventionelles_rechtwinkliges_dreieck.png", alt: "Right-angled triangle labeled a, b and c" } },
-    { id: "1_64_trigonometrische_funktion_bestimmen", topic: "Trigonometrie", label: "Trigonometrische Funktion bestimmen", generate: semester1TrigonometrischeFunktionBestimmen },
+    { id: "1_61_strahlensatzaufgabe_kreuz", topic: "Geometrie", label: "Strahlensatzaufgabe", generate: semester1StrahlensatzAufgabe, image: { src: "images/strahlensatz_kreuz.png", alt: "Zwei Geraden schneiden sich in S; A und D liegen auf der einen, B und C auf der anderen Geraden; AB ist parallel zu CD" } },
+    { id: "1_62_umrechnung_bogenmass", topic: "Trigonometrie", label: "Bogenmass umrechnen", generate: multiQuestion(semester1UmrechnungBogenmass, "Rechnen Sie den Winkel ins Bogenmass bzw. ins Gradmass um.") },
+    { id: "1_63_rechtwinkligesDreieck", topic: "Trigonometrie", label: "Rechtwinkliges Dreieck", generate: semester1GenerateAufgabeDreieck, image: { src: "images/konventionelles_rechtwinkliges_dreieck.png", alt: "Right-angled triangle labeled a, b and c" } },
+    { id: "1_64_trigonometrische_funktion_bestimmen", topic: "Trigonometrie", label: "Trigonometrische Funktion bestimmen", generate: multiQuestion(semester1TrigonometrischeFunktionBestimmen, "Rechtwinkliges Dreieck: Mit welcher trigonometrischen Funktion berechnen Sie die gesuchte Grösse?") },
     { id: "1_65_trig_dreieck_mit_winkel", topic: "Trigonometrie", label: "Trigonometrisches Dreieck mit Winkel", generate: semester1AufgabeTrigDreieck },
-    { id: "1_66_steigung_bestimmen", topic: "Trigonometrie", label: "Steigung bestimmen", generate: semester1Steigungsaufgabe },
-    { id: "1_67_trig_exakte_werte", topic: "Trigonometrie", label: "Exakte trigonometrische Werte", generate: semester1ExaktTrig }
+    { id: "1_66_steigung_bestimmen", topic: "Trigonometrie", label: "Steigung bestimmen", generate: multiQuestion(semester1Steigungsaufgabe, "Rechnen Sie den Steigungswinkel in die Steigung in Prozent um bzw. umgekehrt.") },
+    { id: "1_67_trig_exakte_werte", topic: "Trigonometrie", label: "Exakte trigonometrische Werte", generate: multiQuestion(semester1ExaktTrig, "Bestimmen Sie die exakten Werte der übrigen trigonometrischen Funktionen.") }
 ];
 
 const semester1Omitted = [

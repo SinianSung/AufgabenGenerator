@@ -73,7 +73,60 @@ function generateSemester8Binomial() {
   return [exercise, result];
 }
 
+// Drawing without replacement from a large delivery: exact (hypergeometric) probability
+// in a), approximation by the binomial distribution in b).
+function generateSemester8BinomialApproximation() {
+  const total = 10 * randomInt(30, 200); // N: 300 ... 2000, so n/N stays below 5 %
+  const defective = 10 * randomInt(1, Math.floor(total * 0.2 / 10)); // D: at most 20 % of N
+  const drawn = randomInt(5, 12); // n
+  const atMost = randomInt(1, 3); // k
+  const good = total - defective;
+
+  // P(X = i) without replacement, as a product of ratios (no huge binomial coefficients)
+  const hypergeometric = (i) => {
+    let probability = semester8Comb(drawn, i);
+    for (let j = 0; j < i; j += 1) probability *= (defective - j) / (total - j);
+    for (let j = 0; j < drawn - i; j += 1) probability *= (good - j) / (total - i - j);
+    return probability;
+  };
+  const p = defective / total;
+  const binomial = (i) => semester8Comb(drawn, i) * p ** i * (1 - p) ** (drawn - i);
+  const cumulative = (probabilityOf) => {
+    let sum = 0;
+    for (let i = 0; i <= atMost; i += 1) sum += probabilityOf(i);
+    return sum;
+  };
+  const exact = cumulative(hypergeometric);
+  const approximation = cumulative(binomial);
+
+  const divisor = gcd(defective, total);
+  const pText = `\\frac{${defective / divisor}}{${total / divisor}}\\approx ${Number(p.toFixed(4))}`;
+  const share = Number((drawn / total * 100).toFixed(2));
+  // Range of P(defective) at the last draw: all n-1 earlier parts defective ... all good
+  const pLowest = Number(((defective - (drawn - 1)) / (total - (drawn - 1))).toFixed(4));
+  const pHighest = Number((defective / (total - (drawn - 1))).toFixed(4));
+  const format = (value) => value.toFixed(4);
+
+  const exercise = [
+    `Einer Warenlieferung von ${total} gleichartigen Teilen, unter denen sich genau ${defective} fehlerhafte Teile befinden, werden ${drawn} Teile ohne Zurücklegen entnommen.`,
+    `a) Berechnen Sie die Wahrscheinlichkeit, dass sich höchstens ${atMost} fehlerhafte Teile darunter befinden.`,
+    `b) Begründen Sie, dass man die Zufallsgrösse $X$, die die zufällige Anzahl der fehlerhaften Teile unter den ${drawn} herausgegriffenen angibt, näherungsweise als binomialverteilt ansehen kann. Geben Sie die Parameter dieser Binomialverteilung an. Berechnen Sie die unter a) gesuchte Wahrscheinlichkeit unter der Modellannahme Binomialverteilung.`
+  ].join("\n");
+
+  const result = [
+    `a) $X$ ist hypergeometrisch verteilt (Ziehen ohne Zurücklegen):`,
+    `$$P(X\\leq ${atMost})=\\sum_{i=0}^{${atMost}} \\frac{\\binom{${defective}}{i}\\binom{${good}}{${drawn}-i}}{\\binom{${total}}{${drawn}}}\\approx ${format(exact)}$$`,
+    "",
+    `b) Es werden nur ${drawn} von ${total} Teilen entnommen (${share} %). Die Wahrscheinlichkeit, ein fehlerhaftes Teil zu ziehen, ändert sich dadurch kaum: Sie liegt bei jedem Zug zwischen $${pLowest}$ und $${pHighest}$, also nahezu konstant bei $p=${pText}$. Die Züge sind daher näherungsweise unabhängig, und $X$ ist näherungsweise binomialverteilt.`,
+    `Parameter: $n=${drawn}$, $p=${pText}$, also $X\\sim B\\left(${drawn},\\frac{${defective / divisor}}{${total / divisor}}\\right)$.`,
+    `$$P(X\\leq ${atMost})\\approx\\sum_{i=0}^{${atMost}} \\binom{${drawn}}{i}\\left(\\frac{${defective / divisor}}{${total / divisor}}\\right)^{i}\\left(\\frac{${(total - defective) / divisor}}{${total / divisor}}\\right)^{${drawn}-i}\\approx ${format(approximation)}$$`,
+    `Abweichung vom exakten Wert aus a): $${format(Math.abs(approximation - exact))}$`
+  ].join("\n");
+  return [exercise, result];
+}
+
 const semester8Exercises = [
   { id: "efron_wuerfel", topic: "Stochastik", label: "Efron-Würfel", generate: generateSemester8EfronDice },
-  { id: "binomialaufgabe", topic: "Stochastik", label: "Binomialverteilung (Urne mit Zurücklegen)", generate: generateSemester8Binomial }
+  { id: "binomialaufgabe", topic: "Stochastik", label: "Binomialverteilung (Urne mit Zurücklegen)", generate: generateSemester8Binomial },
+  { id: "binomial_naeherung_warenlieferung", topic: "Stochastik", label: "Binomialverteilung als Näherung (Warenlieferung)", generate: generateSemester8BinomialApproximation }
 ];
