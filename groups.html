@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gruppeneinteilung</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+  <script defer src="groups.js"></script>
+</head>
+
+<body>
+  <main class="page">
+    <header class="teacher-header">
+      <p class="eyebrow">Mathematik · AufgabenGenerator</p>
+      <h1>Gruppeneinteilung</h1>
+      <p class="intro">Verteilen Sie die Klasse zufällig auf Gruppen. Übrig gebliebene Schüler sind Joker und dürfen
+        sich nach der Einteilung eine Gruppe aussuchen.
+        <a href="index.html">Zurück zur Startseite</a>.
+      </p>
+    </header>
+
+    <section class="controls" aria-label="Einstellungen für die Gruppeneinteilung">
+      <div class="control-row">
+        <div class="quantity-control">
+          <label for="group-size">Schüler pro Gruppe</label>
+          <input id="group-size" type="number" min="2" max="10" step="1" value="2" required>
+        </div>
+        <button id="groups-button" type="button">Gruppen einteilen</button>
+        <div class="student-names-control">
+          <label for="student-names">Namen der Schüler (durch Kommas getrennt)</label>
+          <textarea id="student-names" rows="4" placeholder="Alex, Sam, Taylor" required></textarea>
+        </div>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="groups-output" class="groups-output" aria-label="Gruppen" aria-live="polite"></section>
+  </main>
+</body>
+
+</html>

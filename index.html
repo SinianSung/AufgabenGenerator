@@ -4,60 +4,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aufgaben-Generator</title>
+  <title>AufgabenGenerator – Startseite</title>
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
-  <script defer src="markdown.js"></script>
-  <script defer src="exercise-helpers.js"></script>
-  <script defer src="semester1.js"></script>
-  <script defer src="semester2.js"></script>
-  <script defer src="semester3.js"></script>
-  <script defer src="semester4.js"></script>
-  <script defer src="semester5.js"></script>
-  <script defer src="semester6.js"></script>
-  <script defer src="semester7.js"></script>
-  <script defer src="semester8.js"></script>
-  <script defer src="app.js"></script>
 </head>
 
 <body>
   <main class="page">
     <header>
-      <p class="eyebrow">Mathematik · Aufgaben-Generator</p>
-      <h1>Aufgaben-Generator</h1>
-      <p class="intro"><a href="teacher.html">Aufgaben-Generator (ganze Klasse)</a>.</p>
+      <p class="eyebrow">Mathematik · AufgabenGenerator</p>
+      <h1>Was möchten Sie tun?</h1>
+      <p class="intro">Wählen Sie das passende Werkzeug für Ihren Unterricht.</p>
     </header>
 
-    <section class="controls" aria-label="Einstellungen für die Aufgaben">
-      <div class="control-row">
-        <div class="semester-selector">
-          <label for="semester-select">Semester</label>
-          <select id="semester-select"></select>
-        </div>
-        <div class="topic-selector">
-          <label for="topic-select">Thema</label>
-          <select id="topic-select">
-            <option value="">Alle Themen</option>
-          </select>
-        </div>
-        <div class="exercise-selector">
-          <label for="exercise-select">Aufgabe</label>
-          <select id="exercise-select"></select>
-        </div>
-        <div class="quantity-control">
-          <label for="exercise-count">Anzahl Aufgaben</label>
-          <input id="exercise-count" type="number" min="1" max="10" step="1" value="1" required>
-        </div>
-        <button id="generate-button" type="button">Generieren</button>
-        <button id="pdf-button" type="button" title="Wählen Sie im Druckdialog «Als PDF speichern»">Als PDF speichern</button>
-        <p class="pdf-help">Der PDF-Export verwendet den Druckdialog des Browsers. Falls sich in der VS-Code-Vorschau
-          kein Dialog öffnet, öffnen Sie index.html in Chrome oder Edge und wählen Sie dort «Als PDF speichern».</p>
-      </div>
-      <p id="status" role="status" aria-live="polite"></p>
-    </section>
-
-    <section id="outputs-container" class="outputs" aria-label="Erstellte Aufgaben"></section>
-    <section id="print-results" class="print-results" aria-label="Lösungen für den Druck"></section>
+    <nav class="start-grid" aria-label="Werkzeuge">
+      <a class="start-card" href="generator.html">
+        <span class="start-icon" aria-hidden="true">📝</span>
+        <h2>Aufgaben-Generator (individuell)</h2>
+        <p>Aufgaben zu einem Thema erzeugen, mit Lösungen anzeigen und als PDF speichern.</p>
+      </a>
+      <a class="start-card" href="teacher.html">
+        <span class="start-icon" aria-hidden="true">👥</span>
+        <h2>Aufgaben-Generator (ganze Klasse)</h2>
+        <p>Für jeden Schüler einen eigenen Übungssatz erstellen, mit gemeinsamem Lösungsteil.</p>
+      </a>
+      <a class="start-card" href="groups.html">
+        <span class="start-icon" aria-hidden="true">🎲</span>
+        <h2>Gruppeneinteilung</h2>
+        <p>Die Klasse zufällig in Gruppen einteilen. Übrig gebliebene Schüler sind Joker.</p>
+      </a>
+    </nav>
   </main>
 </body>
 

@@ -94,13 +94,13 @@ function generateWurzelgleichungen() {
 
 function lineareSubstitutionGleichungen() {
   const a = randomNonzero(-5, 5);
-  const b = randomInt(-10, 10);
+  const b = randomNonzero(-10, 10);
   const c = randomInt(-10, 10);
   const discriminant = b ** 2 - 4 * a * c;
   const e = randomInt(1, 5);
   const f = randomInt(-10, 10);
-  const exercise = cleanSigns(`$${a}\\cdot (${e}\\cdot x+${f})^2 +${b}\\cdot (${e}\\cdot x+${f})+${c}=0$`);
-  let result = `$u = ${e}\\cdot x+${f}, `;
+  const exercise = cleanSigns(`$${a}\\cdot (${e}x+${f})^2 +${b}\\cdot (${e}x+${f})+${c}=0$`);
+  let result = `$u = ${e}x+${f}, `;
   if (discriminant > 0) {
     const uValues = [(-b + Math.sqrt(discriminant)) / (2 * a), (-b - Math.sqrt(discriminant)) / (2 * a)];
     result += `u_1 =${uValues[0]}, u_2 =${uValues[1]}, `;
@@ -318,6 +318,36 @@ function generateSemester3BinomEquation() {
   return [exercise, `$x_{1,2}=-${a}\\pm\\sqrt{${b}},\\ x_1=${x1.toFixed(3)},\\ x_2=${x2.toFixed(3)}$`];
 }
 
+// Vieta: one solution is given, find the missing parameter (linear coefficient or
+// constant) and the second solution. Built as k*(q1*x - p1)*(q2*x - p2).
+function generateSemester3VietaParameter() {
+  const randomRoot = () => {
+    const denominator = pick([1, 1, 1, 2, 3]);
+    const range = denominator === 1 ? 12 : 5;
+    let numerator = randomNonzero(-range, range);
+    while (gcd(numerator, denominator) !== 1) numerator = randomNonzero(-range, range);
+    return [numerator, denominator];
+  };
+  const [p1, q1] = randomRoot();
+  let [p2, q2] = randomRoot();
+  while (p1 * q2 === p2 * q1) [p2, q2] = randomRoot();
+  const k = pick([1, 1, 1, 2]);
+  const a = k * q1 * q2;
+  const b = -k * (p1 * q2 + p2 * q1);
+  const c = k * p1 * p2;
+  const x1 = formatRational(p1 / q1);
+  const x2 = formatRational(p2 / q2);
+
+  if (Math.random() < 0.5) {
+    const name = pick(["p", "b", "k", "\\varphi"]);
+    const exercise = `$${formatTerms([[a, "x^2"], [1, `${name}${name.startsWith("\\") ? " " : ""}x`], [c, ""]])}=0,\\quad x_1=${x1}$`;
+    return [exercise, `$${name}=${b},\\ x_2=${x2}$`];
+  }
+  const name = pick(["q", "c", "k"]);
+  const exercise = `$${formatTerms([[a, "x^2"], [b, "x"], [1, name]])}=0,\\quad x_1=${x1}$`;
+  return [exercise, `$${name}=${c},\\ x_2=${x2}$`];
+}
+
 const semester3Exercises = [
   { id: "generate_kreisaufgaben", topic: "Kreisgeometrie", label: "Kreisberechnungen", generate: generateKreisaufgaben },
   { id: "generate_wurzelgleichungen", topic: "quadratische Gleichungen", label: "Wurzelgleichungen", generate: multiQuestion(generateWurzelgleichungen, "Lösen Sie die Gleichung.") },
@@ -331,6 +361,7 @@ const semester3Exercises = [
   { id: "3_03_quadratisches_erganzen_wert", topic: "quadratische Gleichungen", label: "Quadratisches Ergänzen – Wert", generate: multiQuestion(generateSemester3QuadraticCompleteValue, "Bestimmen Sie die quadratische Ergänzung.") },
   { id: "3_04_quadratisch_erganzen", topic: "quadratische Gleichungen", label: "Quadratisches Ergänzen – Gleichung lösen", generate: multiQuestion(generateSemester3QuadraticComplete, "Lösen Sie die Gleichung durch quadratisches Ergänzen.", 2) },
   { id: "3_05_quadratische_gleichungen", topic: "quadratische Gleichungen", label: "Quadratische Gleichungen", generate: multiQuestion(generateSemester3QuadraticFormula, "Lösen Sie die Gleichung.") },
+  { id: "3_06_vieta_1", topic: "quadratische Gleichungen", label: "Vieta I", generate: multiQuestion(generateSemester3VietaParameter, "Bestimmen Sie den Parameter und die zweite Lösung $x_2$, wenn eine Lösung gegeben ist.", 4) },
   { id: "3_02_binom_gleichungen", topic: "quadratische Gleichungen", label: "Binom-Gleichungen", generate: multiQuestion(generateSemester3BinomEquation, "Lösen Sie die Gleichung.") },
   { id: "additionsverfahren", topic: "Gleichungssysteme", label: "Lineares Gleichungssystem mit Additionsverfahren lösen", generate: additionsverfahren }
 ];
