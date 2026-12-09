@@ -1,6 +1,7 @@
 "use strict";
 
 const teacherNameInput = document.querySelector("#student-names");
+const teacherGenerateButton = document.querySelector("#teacher-generate-button");
 const teacherPdfButton = document.querySelector("#teacher-pdf-button");
 const teacherOutput = document.querySelector("#teacher-output");
 const selfAssessmentCheckbox = document.querySelector("#self-assessment");
@@ -117,6 +118,7 @@ function createTeacherDocument(students, selectedExercise, exerciseCount, includ
 function generateTeacherDocument() {
   status.textContent = "";
   teacherOutput.replaceChildren();
+  teacherPdfButton.disabled = true;
   const exerciseCount = Number(exerciseCountInput.value);
   if (!exerciseCountInput.checkValidity() || !Number.isInteger(exerciseCount)) {
     status.textContent = "Geben Sie eine ganze Zahl von 1 bis 10 ein.";
@@ -134,15 +136,15 @@ function generateTeacherDocument() {
   const semester = semesters.find((item) => item.id === semesterSelector.value);
   const selectedExercise = semester.exercises.find((item) => item.id === selector.value);
   if (!selectedExercise) {
-    status.textContent = "Wählen Sie eine Aufgabe, bevor Sie das PDF erstellen.";
+    status.textContent = "Wählen Sie eine Aufgabe, bevor Sie die Aufgaben generieren.";
     return;
   }
 
   try {
     const generatedDocument = createTeacherDocument(studentNames, selectedExercise, exerciseCount, selfAssessmentCheckbox.checked);
     teacherOutput.replaceChildren(generatedDocument);
-    status.textContent = `${exerciseCount} ${exerciseCount === 1 ? "Aufgabe" : "Aufgaben"} für ${studentNames.length} Schüler erstellt. Wählen Sie im Druckdialog «Als PDF speichern».`;
-    window.print();
+    teacherPdfButton.disabled = false;
+    status.textContent = `${exerciseCount} ${exerciseCount === 1 ? "Aufgabe" : "Aufgaben"} für ${studentNames.length} Schüler erstellt. Kontrollieren Sie die Aufgaben und klicken Sie dann auf «PDF erstellen».`;
   } catch (error) {
     teacherOutput.replaceChildren();
     status.textContent = `Die Aufgaben konnten nicht erstellt werden: ${error.message}`;
@@ -164,4 +166,12 @@ semesterSelector.addEventListener("change", () => {
   populateTeacherExerciseSelector();
 });
 topicSelector?.addEventListener("change", populateTeacherExerciseSelector);
-teacherPdfButton.addEventListener("click", generateTeacherDocument);
+teacherGenerateButton.addEventListener("click", generateTeacherDocument);
+// Prints exactly the exercises shown on the page, without generating new ones.
+teacherPdfButton.addEventListener("click", () => {
+  if (!teacherOutput.hasChildNodes()) {
+    status.textContent = "Generieren Sie zuerst die Aufgaben.";
+    return;
+  }
+  window.print();
+});

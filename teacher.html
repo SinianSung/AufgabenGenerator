@@ -59,13 +59,15 @@
           <input id="self-assessment" type="checkbox">
           <label for="self-assessment">Selbsteinschätzung hinzufügen</label>
         </div>
-        <button id="teacher-pdf-button" type="button">PDF erstellen</button>
+        <button id="teacher-generate-button" type="button">Aufgaben generieren</button>
+        <button id="teacher-pdf-button" type="button" disabled>PDF erstellen</button>
         <div class="student-names-control">
           <label for="student-names">Namen der Schüler (durch Kommas getrennt)</label>
           <textarea id="student-names" rows="4" placeholder="Alex, Sam, Taylor" required></textarea>
         </div>
       </div>
-      <p class="pdf-help">«PDF erstellen» öffnet den Druckdialog des Browsers. Wählen Sie dort «Als PDF speichern».
+      <p class="pdf-help">«Aufgaben generieren» erstellt die Aufgaben zur Kontrolle. «PDF erstellen» druckt genau diese
+        Aufgaben und öffnet den Druckdialog des Browsers. Wählen Sie dort «Als PDF speichern».
         Falls sich in der VS-Code-Vorschau kein Dialog öffnet, öffnen Sie diese Seite in Chrome oder Edge.</p>
       <p id="status" role="status" aria-live="polite"></p>
     </section>

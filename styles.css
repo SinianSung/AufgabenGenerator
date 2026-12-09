@@ -151,6 +151,13 @@ button:hover {
   background: #194b94;
 }
 
+button:disabled,
+button:disabled:hover {
+  opacity: 0.45;
+  background: #235db5;
+  cursor: not-allowed;
+}
+
 .pdf-help {
   flex-basis: 100%;
   margin: 0;
@@ -285,6 +292,26 @@ textarea {
   padding-left: 1.2em;
   font-size: 1.1rem;
   line-height: 1.6;
+}
+
+.group-copy-box {
+  margin-top: 20px;
+}
+
+.group-copy-box textarea {
+  min-height: 0;
+}
+
+.group-copy-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.copy-feedback {
+  color: #2e7d32;
+  font-weight: 700;
 }
 
 .joker-card {
@@ -594,6 +621,10 @@ pre {
 
   [data-theme="dark"] button:hover {
     background: #3d7fe0;
+  }
+
+  [data-theme="dark"] button:disabled {
+    background: #2f6fd0;
   }
 
   [data-theme="dark"] button:focus-visible,

@@ -83,7 +83,42 @@ function assignGroups() {
   if (jokers.length > 0) {
     grid.append(createGroupCard("Joker – Gruppe frei wählen", jokers, "joker-card"));
   }
-  groupsOutput.append(grid);
+  groupsOutput.append(grid, createCopyBox(names));
+}
+
+// Group names as a comma-separated list, ready to paste into the teacher page
+// (one exercise sheet per group).
+function createCopyBox(names) {
+  const box = document.createElement("div");
+  box.className = "controls group-copy-box";
+  const label = document.createElement("label");
+  label.htmlFor = "group-name-list";
+  label.textContent = "Gruppennamen für den Aufgaben-Generator (ganze Klasse)";
+  const text = document.createElement("textarea");
+  text.id = "group-name-list";
+  text.readOnly = true;
+  text.rows = 2;
+  text.value = names.join(", ");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Kopieren";
+  const feedback = document.createElement("span");
+  feedback.className = "copy-feedback";
+  feedback.setAttribute("role", "status");
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text.value);
+    } catch {
+      text.select();
+      document.execCommand("copy");
+    }
+    feedback.textContent = "Kopiert ✓";
+  });
+  const actions = document.createElement("div");
+  actions.className = "group-copy-actions";
+  actions.append(button, feedback);
+  box.append(label, text, actions);
+  return box;
 }
 
 groupsButton.addEventListener("click", assignGroups);
