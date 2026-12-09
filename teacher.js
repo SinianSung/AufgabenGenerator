@@ -124,7 +124,7 @@ function generateTeacherDocument() {
     return;
   }
 
-  const studentNames = teacherNameInput.value.split(",").map((name) => name.trim()).filter(Boolean);
+  const studentNames = parseStudentNames(teacherNameInput.value);
   if (studentNames.length === 0) {
     status.textContent = "Geben Sie mindestens einen Namen ein.";
     teacherNameInput.focus();

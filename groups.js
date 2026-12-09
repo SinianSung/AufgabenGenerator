@@ -52,7 +52,7 @@ function assignGroups() {
   groupsStatus.textContent = "";
   groupsOutput.replaceChildren();
 
-  const students = groupNameInput.value.split(",").map((name) => name.trim()).filter(Boolean);
+  const students = parseStudentNames(groupNameInput.value);
   const size = Number(groupSizeInput.value);
 
   if (!Number.isInteger(size) || size < 2) {
