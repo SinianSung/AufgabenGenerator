@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,12 +18,14 @@
   <script defer src="app.js"></script>
   <script defer src="teacher.js"></script>
 </head>
+
 <body>
   <main class="page">
-    <header>
+    <header class="teacher-header">
       <p class="eyebrow">Mathematik · Teacher tools</p>
       <h1>Student exercise sheets</h1>
-      <p class="intro">Generate a personalized set of exercises for each student, followed by a combined answer section. <a href="index.html">Back to the exercise tester</a>.</p>
+      <p class="intro">Generate a personalized set of exercises for each student, followed by a combined answer section.
+        <a href="index.html">Back to the exercise tester</a>.</p>
     </header>
 
     <section class="controls teacher-controls" aria-label="Teacher exercise settings">
@@ -45,17 +48,23 @@
           <label for="exercise-count">Exercises per student</label>
           <input id="exercise-count" type="number" min="1" max="10" step="1" value="1" required>
         </div>
+        <div class="self-assessment-control">
+          <input id="self-assessment" type="checkbox">
+          <label for="self-assessment">Add Selbsteinschätzung</label>
+        </div>
         <button id="teacher-pdf-button" type="button">Create PDF</button>
         <div class="student-names-control">
           <label for="student-names">Student names (comma-separated)</label>
           <textarea id="student-names" rows="4" placeholder="Alex, Sam, Taylor" required></textarea>
         </div>
       </div>
-      <p class="pdf-help">Create PDF opens the browser's print dialog. Choose Save as PDF there. If no dialog opens in the VS Code preview, open this page in Chrome or Edge.</p>
+      <p class="pdf-help">Create PDF opens the browser's print dialog. Choose Save as PDF there. If no dialog opens in
+        the VS Code preview, open this page in Chrome or Edge.</p>
       <p id="status" role="status" aria-live="polite"></p>
     </section>
 
     <section id="teacher-output" class="teacher-output" aria-label="Generated student exercise sheets"></section>
   </main>
 </body>
+
 </html>

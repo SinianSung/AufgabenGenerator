@@ -921,7 +921,6 @@ function semester1FormalesAssessment() {
 }
 
 const semester1Exercises = [
-    { id: "0_01_formales_assessment", topic: "Allgemein", label: "Formale Selbsteinschätzung", generate: semester1FormalesAssessment },
     { id: "1_01_mengenoperationen", topic: "Grundlagen", label: "Mengenoperationen", generate: semester1GenerateMengenAufgaben },
     { id: "1_02_beweis_rational", topic: "Grundlagen", label: "Beweis der Irrationalität", generate: semester1GenerateProofRational },
     { id: "1_03_quotientendarstellung", topic: "Grundlagen", label: "Periodische Dezimalzahl als Bruch", generate: semester1GenerateBruchdarstellung },

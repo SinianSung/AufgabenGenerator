@@ -551,9 +551,44 @@ class LatexParser {
       }
 
       const base = this.parsePrimary();
-      if (base) row.append(this.parseScripts(base));
+      if (!base) continue;
+      if (base.localName === "mo" && (base.textContent === "-" || base.textContent === "+")) {
+        const previous = row.lastElementChild;
+        if (!previous || (previous.localName === "mo" && previous.textContent !== ")")) {
+          base.setAttribute("form", "prefix");
+        }
+      }
+      row.append(this.parseScripts(base));
     }
     return row;
+  }
+
+  // Index of the ")" matching the "(" at `start`, or -1 (e.g. for half-open intervals).
+  findClosingParenthesis(start) {
+    let parenDepth = 0;
+    let braceDepth = 0;
+    for (let position = start; position < this.source.length; position += 1) {
+      const character = this.source[position];
+      if (character === "\\") {
+        // Skip a command name (so "\right)" still closes) or a single escaped symbol like "\{".
+        if (/[A-Za-z]/.test(this.source[position + 1] || "")) {
+          while (/[A-Za-z]/.test(this.source[position + 1] || "")) position += 1;
+        } else {
+          position += 1;
+        }
+      } else if (character === "{") {
+        braceDepth += 1;
+      } else if (character === "}") {
+        braceDepth -= 1;
+        if (braceDepth < 0) return -1;
+      } else if (braceDepth === 0 && character === "(") {
+        parenDepth += 1;
+      } else if (braceDepth === 0 && character === ")") {
+        parenDepth -= 1;
+        if (parenDepth === 0) return position;
+      }
+    }
+    return -1;
   }
 
   parsePrimary() {
@@ -561,6 +596,20 @@ class LatexParser {
     if (character === "{") {
       this.index += 1;
       return this.parseSequence(true);
+    }
+    if (character === "(") {
+      const end = this.findClosingParenthesis(this.index);
+      if (end !== -1) {
+        // Group "( ... )" so that a following exponent applies to the whole bracket.
+        const group = mathElement("mrow");
+        group.append(
+          mathToken("mo", "("),
+          new LatexParser(this.source.slice(this.index + 1, end)).parse(),
+          mathToken("mo", ")")
+        );
+        this.index = end + 1;
+        return group;
+      }
     }
     if (character === "\\") return this.parseCommand();
     if (/[0-9]/.test(character)) return this.parseNumber();

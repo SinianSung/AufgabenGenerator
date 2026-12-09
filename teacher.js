@@ -3,6 +3,7 @@
 const teacherNameInput = document.querySelector("#student-names");
 const teacherPdfButton = document.querySelector("#teacher-pdf-button");
 const teacherOutput = document.querySelector("#teacher-output");
+const selfAssessmentCheckbox = document.querySelector("#self-assessment");
 
 function populateTeacherExerciseSelector() {
   const semester = semesters.find((item) => item.id === semesterSelector.value);
@@ -37,7 +38,7 @@ function populateTeacherTopicSelector() {
   }
 }
 
-function createTeacherDocument(students, selectedExercise, exerciseCount) {
+function createTeacherDocument(students, selectedExercise, exerciseCount, includeSelfAssessment = false) {
   const documentFragment = document.createDocumentFragment();
   const generatedByStudent = students.map((name) => ({
     name,
@@ -64,6 +65,20 @@ function createTeacherDocument(students, selectedExercise, exerciseCount) {
       exerciseArticle.append(exerciseHeading, content);
       sheet.append(exerciseArticle);
     });
+
+    if (includeSelfAssessment) {
+      // Teacher-only: appended after the student's exercises, no entry in the answer key.
+      const [assessment] = semester1FormalesAssessment();
+      const assessmentArticle = document.createElement("article");
+      assessmentArticle.className = "teacher-exercise";
+      const assessmentHeading = document.createElement("h3");
+      assessmentHeading.textContent = "Formale Selbsteinschätzung";
+      const content = document.createElement("div");
+      content.className = "rendered-output";
+      renderMarkdown(content, assessment);
+      assessmentArticle.append(assessmentHeading, content);
+      sheet.append(assessmentArticle);
+    }
 
     exerciseSections.append(sheet);
   });
@@ -124,7 +139,7 @@ function generateTeacherDocument() {
   }
 
   try {
-    const generatedDocument = createTeacherDocument(studentNames, selectedExercise, exerciseCount);
+    const generatedDocument = createTeacherDocument(studentNames, selectedExercise, exerciseCount, selfAssessmentCheckbox.checked);
     teacherOutput.replaceChildren(generatedDocument);
     status.textContent = `Created ${exerciseCount} exercise${exerciseCount === 1 ? "" : "s"} for ${studentNames.length} student${studentNames.length === 1 ? "" : "s"}. Choose Save as PDF in the print dialog.`;
     window.print();

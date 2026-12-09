@@ -106,6 +106,24 @@ input[type="number"] {
   flex: none;
 }
 
+.self-assessment-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 44px;
+}
+
+.self-assessment-control label {
+  margin: 0;
+}
+
+.self-assessment-control input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
 select {
   width: 100%;
   padding: 0 12px;
@@ -412,6 +430,7 @@ pre {
   }
 
   header .intro,
+  .teacher-header,
   .controls,
   .markdown-source {
     display: none !important;
