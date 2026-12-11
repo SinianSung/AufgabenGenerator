@@ -87,6 +87,28 @@
       font-weight: 400;
     }
 
+    .vector-controls .second-vector-toggle {
+      min-height: 0;
+      margin-bottom: 9px;
+    }
+
+    .vector-controls .second-vector-toggle label {
+      font-weight: 700;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    #end2-fieldset:disabled {
+      opacity: 0.5;
+    }
+
     .button-row {
       display: flex;
       gap: 8px;
@@ -154,8 +176,8 @@
     <header>
       <p class="eyebrow">Mathematik · Testseite</p>
       <h1>Vektoren im Quader</h1>
-      <p class="intro">Wählen Sie zwei Punkte. Der Vektor vom ersten zum zweiten Punkt wird im Quader eingezeichnet
-        und berechnet.</p>
+      <p class="intro">Wählen Sie einen Anfangspunkt und einen oder zwei Endpunkte. Die Vektoren werden im Quader
+        eingezeichnet; berechnet werden ihre Komponenten, Längen und der Winkel dazwischen.</p>
     </header>
 
     <section class="controls vector-controls" aria-label="Einstellungen">
@@ -190,14 +212,29 @@
           </div>
         </fieldset>
         <fieldset class="point-control">
-          <legend>Endpunkt</legend>
-          <select id="end-select" aria-label="Endpunkt"></select>
+          <legend>Endpunkt 1</legend>
+          <select id="end-select" aria-label="Endpunkt 1"></select>
           <div class="coordinate-inputs">
             <label>x <input id="end-x" type="number" step="0.5"></label>
             <label>y <input id="end-y" type="number" step="0.5"></label>
             <label>z <input id="end-z" type="number" step="0.5"></label>
           </div>
         </fieldset>
+        <div class="point-control">
+          <div class="checkbox-control second-vector-toggle">
+            <input id="second-vector" type="checkbox" checked>
+            <label for="second-vector">Endpunkt 2 (zweiter Vektor, Winkel)</label>
+          </div>
+          <fieldset id="end2-fieldset">
+            <legend class="visually-hidden">Endpunkt 2</legend>
+            <select id="end2-select" aria-label="Endpunkt 2"></select>
+            <div class="coordinate-inputs">
+              <label>x <input id="end2-x" type="number" step="0.5"></label>
+              <label>y <input id="end2-y" type="number" step="0.5"></label>
+              <label>z <input id="end2-z" type="number" step="0.5"></label>
+            </div>
+          </fieldset>
+        </div>
         <div class="small-control">
           <label for="view-mode">Darstellung</label>
           <select id="view-mode">
@@ -223,7 +260,7 @@
     <section class="output-card vector-layout" aria-label="Darstellung und Rechnung">
       <div>
         <svg id="vector-scene" class="vector-scene" role="img" tabindex="0"
-          aria-label="Quader ABCDEFGH im Koordinatensystem mit eingezeichnetem Vektor"></svg>
+          aria-label="Quader ABCDEFGH im Koordinatensystem mit eingezeichneten Vektoren"></svg>
         <p class="scene-hint">Ziehen mit der Maus oder dem Finger dreht den Quader. Pfeiltasten gehen auch, wenn die
           Grafik ausgewählt ist.</p>
       </div>

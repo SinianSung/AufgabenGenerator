@@ -103,20 +103,24 @@ function vector3dProjection(view) {
 }
 
 // Zeichnet die Szene neu in `svg`.
-// scene: { size: [a, b, c], start: { name, point }, end: { name, point }, view: { mode, azimuth, elevation }, showAxes, dashHidden }
+// scene: { size: [a, b, c], start: { name, point }, ends: [{ name, point }, ...] (ein oder zwei Endpunkte),
+//          view: { mode, azimuth, elevation }, showAxes, dashHidden }
+// Alle Vektoren beginnen im Anfangspunkt; bei zwei Vektoren wird der Winkel dazwischen eingezeichnet.
+const vector3dVectorColors = ["#c2410c", "#0f766e"];
+
 function renderVector3dScene(svg, scene) {
   const width = 600;
   const height = 520;
   svg.replaceChildren();
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 
-  const { size, start, end, view } = scene;
+  const { size, start, ends, view } = scene;
   const { project, viewer } = vector3dProjection(view);
   const box = vector3dBoxVertices(size);
   const center3d = vector3dAverage(box);
 
   // Achsen reichen etwas über den Quader und alle Punkte hinaus (auch ins Negative, falls nötig).
-  const coordinates = [...box, start.point, end.point];
+  const coordinates = [...box, start.point, ...ends.map((end) => end.point)];
   const axisMaximum = Math.ceil(Math.max(...coordinates.flat())) + 1;
   const axisMinimum = Math.min(0, Math.floor(Math.min(...coordinates.flat())) - 1);
   const axisMinimumFor = (index) => Math.min(...coordinates.map((point) => point[index])) < 0 ? axisMinimum : 0;
@@ -254,44 +258,103 @@ function renderVector3dScene(svg, scene) {
     addLabel(vector3dVertexNames[index], outwardLabel(screenPoint));
   });
 
-  // Anfangs- und Endpunkt; andere Punkte als Ecken (Mittelpunkte, eigene Punkte) in Vektorfarbe beschriftet
-  const vectorColor = "#c2410c";
+  // Anfangs- und Endpunkte; andere Punkte als Ecken (Mittelpunkte, eigene Punkte) farbig beschriftet
   const startScreen = toScreen(start.point);
-  const endScreen = toScreen(end.point);
-  for (const { name, point } of [start, end]) {
+  const markPoint = ({ name, point }, color) => {
     const screenPoint = toScreen(point);
-    add("circle", { cx: screenPoint[0], cy: screenPoint[1], r: 5, fill: vectorColor, stroke: "#fff", "stroke-width": 1.5 }, pointLayer);
+    add("circle", { cx: screenPoint[0], cy: screenPoint[1], r: 5, fill: color, stroke: "#fff", "stroke-width": 1.5 }, pointLayer);
     if (!vector3dVertexNames.includes(name)) {
-      addLabel(vector3dNameParts(name), outwardLabel(screenPoint, 20), { fill: vectorColor });
+      addLabel(vector3dNameParts(name), outwardLabel(screenPoint, 20), { fill: color });
+    }
+  };
+  markPoint(start, "#202b3c");
+  ends.forEach((end, index) => markPoint(end, vector3dVectorColors[index]));
+
+  // Winkel zwischen zwei Vektoren als Bogen in der von ihnen aufgespannten Ebene
+  const directions = ends.map((end) => end.point.map((value, index) => value - start.point[index]));
+  const lengths = directions.map((direction) => Math.hypot(...direction));
+  if (ends.length === 2 && lengths.every((length) => length > 1e-9)) {
+    const [u, v] = directions;
+    const cosine = Math.max(-1, Math.min(1, vector3dDot(u, v) / (lengths[0] * lengths[1])));
+    const angle = Math.acos(cosine);
+    if (angle > 1e-6 && angle < Math.PI - 1e-6) {
+      // Orthonormalbasis der Ebene: e1 in Richtung u, e2 senkrecht dazu in Richtung v
+      const e1 = u.map((value) => value / lengths[0]);
+      const w = v.map((value, index) => value / lengths[1] - cosine * e1[index]);
+      const wLength = Math.hypot(...w);
+      const e2 = w.map((value) => value / wLength);
+      const radius = 0.3 * Math.min(...lengths);
+      const arcPoint = (t, r = radius) => toScreen(start.point.map((value, index) => value + r * (Math.cos(t) * e1[index] + Math.sin(t) * e2[index])));
+      const steps = 32;
+      const arc = Array.from({ length: steps + 1 }, (_, step) => arcPoint(angle * step / steps));
+      const angleColor = "#6d28d9";
+      add("path", {
+        d: `M ${startScreen.join(" ")} L ${arc.map((p) => p.join(" ")).join(" L ")} Z`,
+        fill: "rgb(109 40 217 / 12%)", stroke: "none"
+      }, vectorLayer);
+      add("polyline", { points: arc.map((p) => p.join(",")).join(" "), fill: "none", stroke: angleColor, "stroke-width": 1.8 }, vectorLayer);
+      // Rechter Winkel: Punkt im Bogen
+      if (Math.abs(cosine) < 1e-9) {
+        const [dotX, dotY] = arcPoint(angle / 2, radius * 0.55);
+        add("circle", { cx: dotX, cy: dotY, r: 2.5, fill: angleColor }, vectorLayer);
+      } else {
+        addLabel("φ", arcPoint(angle / 2, radius * 0.6), { fill: angleColor, "font-style": "italic", "font-size": 16 });
+      }
     }
   }
 
-  const isZeroVector = start.point.every((value, index) => value === end.point[index]);
-  if (isZeroVector) return;
-  const lineEnd = arrowHead(startScreen, endScreen, vectorColor, 16, vectorLayer);
-  add("line", {
-    x1: startScreen[0], y1: startScreen[1], x2: lineEnd[0], y2: lineEnd[1],
-    stroke: vectorColor, "stroke-width": 3.2, "stroke-linecap": "round"
-  }, vectorLayer);
+  ends.forEach((end, index) => {
+    if (lengths[index] < 1e-9) return;
+    const color = vector3dVectorColors[index];
+    const endScreen = toScreen(end.point);
+    const lineEnd = arrowHead(startScreen, endScreen, color, 16, vectorLayer);
+    add("line", {
+      x1: startScreen[0], y1: startScreen[1], x2: lineEnd[0], y2: lineEnd[1],
+      stroke: color, "stroke-width": 3.2, "stroke-linecap": "round"
+    }, vectorLayer);
 
-  // Name des Vektors mit Pfeil darüber, neben der Mitte auf der vom Quader abgewandten Seite
-  const dx = endScreen[0] - startScreen[0];
-  const dy = endScreen[1] - startScreen[1];
-  const length = Math.hypot(dx, dy);
-  if (length <= 20) return;
-  const mid = [(startScreen[0] + endScreen[0]) / 2, (startScreen[1] + endScreen[1]) / 2];
-  let [px, py] = [-dy / length, dx / length];
-  if ((mid[0] - centerScreen[0]) * px + (mid[1] - centerScreen[1]) * py < 0) [px, py] = [-px, -py];
-  const nameParts = [...vector3dNameParts(start.name), ...vector3dNameParts(end.name)];
-  const halfWidth = labelWidth(nameParts, 17) / 2;
-  const labelPoint = [mid[0] + px * (22 + halfWidth * Math.abs(px) * 0.6), mid[1] + py * 22];
-  addLabel(nameParts, labelPoint, { fill: vectorColor, "font-weight": 700 });
-  const arrowY = labelPoint[1] - 14;
-  add("line", {
-    x1: labelPoint[0] - halfWidth, y1: arrowY, x2: labelPoint[0] + halfWidth - 3, y2: arrowY,
-    stroke: vectorColor, "stroke-width": 1.5
-  }, labelLayer);
-  arrowHead([labelPoint[0] - halfWidth, arrowY], [labelPoint[0] + halfWidth + 2, arrowY], vectorColor, 7, labelLayer);
+    // Name des Vektors mit Pfeil darüber, neben der Mitte. Seite: vom anderen Vektor weg (der Winkel liegt
+    // dazwischen), bei nur einem Vektor vom Quader weg.
+    const dx = endScreen[0] - startScreen[0];
+    const dy = endScreen[1] - startScreen[1];
+    const length = Math.hypot(dx, dy);
+    if (length <= 20) return;
+    const mid = [(startScreen[0] + endScreen[0]) / 2, (startScreen[1] + endScreen[1]) / 2];
+    let [px, py] = [-dy / length, dx / length];
+    const other = ends.length === 2 && lengths[1 - index] > 1e-9 ? toScreen(ends[1 - index].point) : null;
+    const pointsTowardOther = other && (other[0] - startScreen[0]) * px + (other[1] - startScreen[1]) * py > 0;
+    const pointsIntoBox = !other && (mid[0] - centerScreen[0]) * px + (mid[1] - centerScreen[1]) * py < 0;
+    if (pointsTowardOther || pointsIntoBox) [px, py] = [-px, -py];
+    const nameParts = [...vector3dNameParts(start.name), ...vector3dNameParts(end.name)];
+    const halfWidth = labelWidth(nameParts, 17) / 2;
+    const labelPoint = [mid[0] + px * (22 + halfWidth * Math.abs(px) * 0.6), mid[1] + py * 22];
+    addLabel(nameParts, labelPoint, { fill: color, "font-weight": 700 });
+    const arrowY = labelPoint[1] - 14;
+    add("line", {
+      x1: labelPoint[0] - halfWidth, y1: arrowY, x2: labelPoint[0] + halfWidth - 3, y2: arrowY,
+      stroke: color, "stroke-width": 1.5
+    }, labelLayer);
+    arrowHead([labelPoint[0] - halfWidth, arrowY], [labelPoint[0] + halfWidth + 2, arrowY], color, 7, labelLayer);
+  });
+}
+
+// Grafik für die Aufgaben im Generator: Quader im Schrägbild mit Vektoren vom Punkt `startName`
+// zu den Punkten `endNames` (Namen wie "A", "M", "M_AB", "M_ABCD").
+function createBoxVectorGraph(size, startName, endNames) {
+  const points = vector3dNamedPoints(size);
+  const svg = document.createElementNS(vector3dSvgNamespace, "svg");
+  svg.setAttribute("class", "coordinate-plane box-vector-graph");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Quader ABCDEFGH im Koordinatensystem mit den Vektoren von ${startName} nach ${endNames.join(" und ")}`);
+  renderVector3dScene(svg, {
+    size,
+    start: { name: startName, point: points[startName] },
+    ends: endNames.map((name) => ({ name, point: points[name] })),
+    view: { mode: "oblique" },
+    showAxes: true,
+    dashHidden: true
+  });
+  return svg;
 }
 
 // ---------- Testseite ----------
@@ -315,39 +378,75 @@ function vector3dSimplifiedRoot(n) {
   return outside === 1 ? `\\sqrt{${inside}}` : `${outside}\\sqrt{${inside}}`;
 }
 
-function vector3dSolutionMarkdown(start, end) {
+// Betrag als LaTeX: "\sqrt{4^2 + 0^2 + 3^2} = \sqrt{25} = 5"; dazu die kürzeste Form für weitere Rechnungen
+function vector3dLength(components) {
   const format = vector3dFormatNumber;
-  const components = end.point.map((value, index) => value - start.point[index]);
-  const name = `\\vec{${vector3dTexName(start.name)}${vector3dTexName(end.name)}}`;
-  const point = ({ name: pointName, point: [x, y, z] }) => `$${vector3dTexName(pointName)} = (${format(x)},\\ ${format(y)},\\ ${format(z)})$`;
-  // Zeile für Zeile "Endpunkt − Anfangspunkt", negative Subtrahenden in Klammern
-  const difference = end.point.map((value, index) => {
-    const subtrahend = start.point[index];
-    return `${format(value)} - ${subtrahend < 0 ? `(${format(subtrahend)})` : format(subtrahend)}`;
-  });
   const squares = components.map((value) => value < 0 ? `(${format(value)})^2` : `${format(value)}^2`).join(" + ");
-  const sumOfSquares = components.reduce((sum, value) => sum + value * value, 0);
-  const lengthValue = Math.sqrt(sumOfSquares);
-  let length = `|${name}| = \\sqrt{${squares}} = \\sqrt{${format(sumOfSquares)}}`;
+  const sumOfSquares = Number(components.reduce((sum, value) => sum + value * value, 0).toFixed(9));
+  const value = Math.sqrt(sumOfSquares);
+  let short = `\\sqrt{${format(sumOfSquares)}}`;
+  let steps = `\\sqrt{${squares}} = ${short}`;
   if (Number.isInteger(sumOfSquares)) {
     const simplified = vector3dSimplifiedRoot(sumOfSquares);
-    if (simplified !== `\\sqrt{${sumOfSquares}}`) length += ` = ${simplified}`;
+    if (simplified !== short) {
+      steps += ` = ${simplified}`;
+      short = simplified;
+    }
   }
-  if (!Number.isInteger(lengthValue)) length += ` \\approx ${format(Math.round(lengthValue * 100) / 100)}`;
-
-  return [
-    `${point(start)}, ${point(end)}`,
-    `$${name} = \\begin{pmatrix} ${difference.join(" \\\\ ")} \\end{pmatrix} = \\begin{pmatrix} ${components.map(format).join(" \\\\ ")} \\end{pmatrix}$`,
-    `$${length}$`
-  ].join("\n\n");
+  if (!Number.isInteger(value)) steps += ` \\approx ${format(Math.round(value * 100) / 100)}`;
+  return { steps, short, value };
 }
 
+// Rechnung zu den Vektoren vom Anfangspunkt zu einem oder zwei Endpunkten (mit Winkel)
+function vector3dSolutionMarkdown(start, ends) {
+  const format = vector3dFormatNumber;
+  const texName = vector3dTexName;
+  const point = ({ name, point: [x, y, z] }) => `$${texName(name)} = (${format(x)},\\ ${format(y)},\\ ${format(z)})$`;
+  const parenthesize = (value) => value < 0 ? `(${format(value)})` : format(value);
+  const vectors = ends.map((end) => ({
+    name: `\\vec{${texName(start.name)}${texName(end.name)}}`,
+    end,
+    components: end.point.map((value, index) => Number((value - start.point[index]).toFixed(9)))
+  }));
+
+  const lines = [[start, ...ends].map(point).join(", ")];
+  for (const { name, end, components } of vectors) {
+    // Zeile für Zeile "Endpunkt − Anfangspunkt", negative Subtrahenden in Klammern
+    const difference = end.point.map((value, index) => `${format(value)} - ${parenthesize(start.point[index])}`);
+    lines.push(`$${name} = \\begin{pmatrix} ${difference.join(" \\\\ ")} \\end{pmatrix} = \\begin{pmatrix} ${components.map(format).join(" \\\\ ")} \\end{pmatrix}$`);
+  }
+  for (const vector of vectors) {
+    vector.length = vector3dLength(vector.components);
+    lines.push(`$|${vector.name}| = ${vector.length.steps}$`);
+  }
+
+  if (vectors.length === 2) {
+    const [u, v] = vectors;
+    if (u.length.value === 0 || v.length.value === 0) {
+      lines.push("Mindestens ein Vektor ist der Nullvektor; der Winkel ist nicht definiert.");
+    } else {
+      const products = u.components.map((value, index) => `${parenthesize(value)} \\cdot ${parenthesize(v.components[index])}`).join(" + ");
+      const dot = Number(vector3dDot(u.components, v.components).toFixed(9));
+      const cosine = Math.max(-1, Math.min(1, dot / (u.length.value * v.length.value)));
+      const degrees = Math.acos(cosine) * 180 / Math.PI;
+      const roundedDegrees = Math.round(degrees * 100) / 100;
+      lines.push(`$\\cos\\varphi = \\frac{${u.name} \\cdot ${v.name}}{|${u.name}| \\cdot |${v.name}|} = \\frac{${products}}{${u.length.short} \\cdot ${v.length.short}} = \\frac{${format(dot)}}{${u.length.short} \\cdot ${v.length.short}}${dot === 0 ? " = 0" : ` \\approx ${format(Math.round(cosine * 10000) / 10000)}`}$`);
+      lines.push(`$\\varphi ${Math.abs(degrees - roundedDegrees) < 1e-9 ? "=" : "\\approx"} ${format(roundedDegrees)}°$`);
+    }
+  }
+  return lines.join("\n\n");
+}
+
+// Bedienung der Testseite vektor3d-test.html (auf anderen Seiten wird nur renderVector3dScene verwendet)
 document.addEventListener("DOMContentLoaded", () => {
   const svg = document.getElementById("vector-scene");
+  if (!svg) return;
   const sizeSelects = ["a", "b", "c"].map((edge) => document.getElementById(`size-${edge}`));
   const viewSelect = document.getElementById("view-mode");
   const axesCheckbox = document.getElementById("show-axes");
   const hiddenCheckbox = document.getElementById("dash-hidden");
+  const secondVectorCheckbox = document.getElementById("second-vector");
+  const end2Fieldset = document.getElementById("end2-fieldset");
   const solution = document.getElementById("vector-solution");
   const defaultView = { mode: "rotate", azimuth: 30, elevation: 20 };
   const view = { ...defaultView };
@@ -356,8 +455,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const namedPoints = () => vector3dNamedPoints(size());
 
   // Punktauswahl: benannter Punkt (Ecke, Mittelpunkt) oder eigener Punkt mit Koordinaten
-  const pointControls = ["start", "end"].map((role) => ({
-    customName: role === "start" ? "P" : "Q",
+  const pointControls = [["start", "P"], ["end", "Q"], ["end2", "R"]].map(([role, customName]) => ({
+    customName,
     select: document.getElementById(`${role}-select`),
     inputs: ["x", "y", "z"].map((axis) => document.getElementById(`${role}-${axis}`))
   }));
@@ -391,19 +490,22 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const draw = () => {
-    const [start, end] = pointControls.map((control) => ({
-      name: control.select.value === "custom" ? control.customName : control.select.value,
-      point: readPoint(control)
-    }));
+    end2Fieldset.disabled = !secondVectorCheckbox.checked;
+    const [start, ...ends] = pointControls
+      .slice(0, secondVectorCheckbox.checked ? 3 : 2)
+      .map((control) => ({
+        name: control.select.value === "custom" ? control.customName : control.select.value,
+        point: readPoint(control)
+      }));
     renderVector3dScene(svg, {
       size: size(),
       start,
-      end,
+      ends,
       view,
       showAxes: axesCheckbox.checked,
       dashHidden: hiddenCheckbox.checked
     });
-    renderMarkdown(solution, vector3dSolutionMarkdown(start, end));
+    renderMarkdown(solution, vector3dSolutionMarkdown(start, ends));
   };
 
   for (const control of pointControls) {
@@ -427,14 +529,26 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   axesCheckbox.addEventListener("change", draw);
   hiddenCheckbox.addEventListener("change", draw);
+  secondVectorCheckbox.addEventListener("change", draw);
 
+  // Zufälliger Anfangspunkt und verschiedene Endpunkte; bei zwei Vektoren nicht auf einer Geraden
   document.getElementById("random-points").addEventListener("click", () => {
-    const names = Object.keys(namedPoints());
-    const first = names[Math.floor(Math.random() * names.length)];
-    let second = first;
-    while (second === first) second = names[Math.floor(Math.random() * names.length)];
-    pointControls[0].select.value = first;
-    pointControls[1].select.value = second;
+    const points = namedPoints();
+    const names = Object.keys(points);
+    const pick = () => names[Math.floor(Math.random() * names.length)];
+    const count = secondVectorCheckbox.checked ? 3 : 2;
+    let chosen;
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      chosen = Array.from({ length: count }, pick);
+      if (new Set(chosen).size < count) continue;
+      if (count === 2) break;
+      const [s, q, r] = chosen.map((name) => points[name]);
+      const u = q.map((value, index) => value - s[index]);
+      const v = r.map((value, index) => value - s[index]);
+      const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      if (Math.hypot(...cross) > 1e-9) break;
+    }
+    chosen.forEach((name, index) => { pointControls[index].select.value = name; });
     pointControls.forEach(fillInputs);
     draw();
   });
@@ -483,6 +597,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   pointControls[0].select.value = "A";
   pointControls[1].select.value = "G";
+  pointControls[2].select.value = "C";
   pointControls.forEach(fillInputs);
   draw();
 });

@@ -91,6 +91,21 @@ function renderMarkdown(container, source, image = null) {
       continue;
     }
 
+    // Quader mit Vektoren (vektor3d.js), z. B. {{box-vectors:4,6,2;A;G;M_BC}} = Kantenlängen; Anfangspunkt; Endpunkte
+    const boxVectorDirective = lines[index].match(/^\{\{box-vectors:(.+)\}\}$/);
+    if (boxVectorDirective) {
+      const [sizeText, startName, ...endNames] = boxVectorDirective[1].split(";");
+      const size = sizeText.split(",").map(Number);
+      const points = typeof vector3dNamedPoints === "function" ? vector3dNamedPoints(size) : null;
+      if (!points || size.length !== 3 || size.some((value) => !(value > 0))
+        || endNames.length === 0 || ![startName, ...endNames].every((name) => Object.hasOwn(points, name))) {
+        throw new Error("Invalid box vector graph data.");
+      }
+      outputContainer.append(createBoxVectorGraph(size, startName, endNames));
+      index += 1;
+      continue;
+    }
+
     if (isTableRow(lines[index])) {
       const tableLines = [];
       while (index < lines.length && isTableRow(lines[index])) {

@@ -653,6 +653,65 @@ function generateSemester7DotProductBasics() {
   return [exercise, result];
 }
 
+// Quader ABCDEFGH mit zwei Vektoren von einem gemeinsamen Anfangspunkt; Grafik und Punktnamen aus vektor3d.js
+function generateSemester7BoxVectors() {
+  // Gerade Kantenlängen, damit auch alle Kanten- und Flächenmittelpunkte ganzzahlige Koordinaten haben
+  let size;
+  do {
+    size = [pick([2, 4, 6, 8]), pick([2, 4, 6, 8]), pick([2, 4, 6])];
+  } while (new Set(size).size === 1);
+  const points = vector3dNamedPoints(size);
+  const names = Object.keys(points);
+  const vertices = names.filter((name) => vector3dVertexNames.includes(name));
+  const midpoints = names.filter((name) => !vector3dVertexNames.includes(name));
+  // Je etwa zur Hälfte Ecken und Mittelpunkte
+  const pickPoint = () => pick(Math.random() < 0.5 ? vertices : midpoints);
+
+  let start;
+  let end1;
+  let end2;
+  let u;
+  let v;
+  do {
+    [start, end1, end2] = [pickPoint(), pickPoint(), pickPoint()];
+    u = semester7Vector.sub(points[end1], points[start]);
+    v = semester7Vector.sub(points[end2], points[start]);
+  } while (new Set([start, end1, end2]).size < 3 || semester7Vector.collinear(u, v));
+
+  const tex = vector3dTexName;
+  const nameU = `\\vec{${tex(start)}${tex(end1)}}`;
+  const nameV = `\\vec{${tex(start)}${tex(end2)}}`;
+  const describe = (name) => {
+    if (name === "M") return "$M$ ist der Mittelpunkt des Quaders.";
+    const subscript = name.split("_")[1];
+    return subscript.length === 2
+      ? `$${tex(name)}$ ist die Mitte der Kante $${subscript}$.`
+      : `$${tex(name)}$ ist der Mittelpunkt der Seitenfläche $${subscript}$.`;
+  };
+  const descriptions = [...new Set([start, end1, end2])].filter((name) => midpoints.includes(name)).map(describe);
+
+  const exercise = [
+    `Der Quader $ABCDEFGH$ hat die Ecke $A$ im Ursprung und die Kantenlängen $\\overline{AB}=${size[0]}$ ($x$-Richtung), $\\overline{AD}=${size[1]}$ ($y$-Richtung) und $\\overline{AE}=${size[2]}$ ($z$-Richtung). ${descriptions.join(" ")}`.trim(),
+    "",
+    `{{box-vectors:${size.join(",")};${start};${end1};${end2}}}`,
+    "",
+    `a) Bestimmen Sie die Koordinaten der Punkte $${tex(start)}$, $${tex(end1)}$ und $${tex(end2)}$ sowie die Vektoren $${nameU}$ und $${nameV}$.`,
+    "b) Berechnen Sie die Längen der beiden Vektoren.",
+    `c) Berechnen Sie den Winkel $\\varphi$ zwischen $${nameU}$ und $${nameV}$.`
+  ].join("\n");
+
+  const dot = semester7Vector.dot(u, v);
+  const cosine = dot / (semester7Vector.length(u) * semester7Vector.length(v));
+  const angle = semester7Vector.angle(u, v);
+  const exactLength = (vector) => semester7SqrtLatex(semester7Vector.dot(vector, vector));
+  const result = [
+    `a) $${semester7Point(tex(start), points[start])}$, $${semester7Point(tex(end1), points[end1])}$, $${semester7Point(tex(end2), points[end2])}$; $${nameU}=${semester7Column(u)}$, $${nameV}=${semester7Column(v)}$`,
+    `b) $|${nameU}|=${semester7VectorLength(u)}$, $|${nameV}|=${semester7VectorLength(v)}$`,
+    `c) $\\cos(\\varphi)=\\frac{${nameU}\\cdot ${nameV}}{|${nameU}|\\cdot|${nameV}|}=\\frac{${dot}}{${exactLength(u)}\\cdot ${exactLength(v)}}${dot === 0 ? "=0" : `\\approx ${semester7Number(cosine, 4)}`}$, also $\\varphi${dot === 0 ? "=90" : `\\approx ${angle.toFixed(2)}`}^\\circ$`
+  ].join("\n");
+  return [exercise, result];
+}
+
 function generateSemester7CrossProduct() {
   const u = semester7RandomVector();
   const v = semester7RandomVector();
@@ -863,6 +922,7 @@ const semester7Exercises = [
   { id: "dreiecke_zeichnen", topic: "Vektoralgebra", label: "Dreieck skizzieren und Winkel bestimmen", generate: generateSemester7TriangleAngle, image: { src: "images/koordinaten3d.png", alt: "Dreidimensionales Koordinatensystem" } },
   { id: "aufgabe_vektorprodukt", topic: "Vektoralgebra", label: "Vektorprodukt", generate: generateSemester7CrossProduct },
   { id: "skalarprodukt_basics", topic: "Vektoralgebra", label: "Winkel zwischen zwei Vektoren", generate: generateSemester7DotProductBasics },
+  { id: "vektoren_im_quader", topic: "Vektoralgebra", label: "Vektoren im Quader (Längen und Winkel)", generate: generateSemester7BoxVectors },
   { id: "winkelhalbierende", topic: "Vektoralgebra", label: "Punkt auf der Winkelhalbierenden", generate: generateSemester7AngleBisector },
   { id: "aufgabe_spurpunkte_geraden", topic: "Vektorgeometrie", label: "Spurpunkte einer Geraden", generate: generateSemester7LineTracePoints },
   { id: "aufgabe_spurpunkte_ebenen", topic: "Vektorgeometrie", label: "Spurpunkte einer Ebene", generate: generateSemester7PlaneTracePoints },
