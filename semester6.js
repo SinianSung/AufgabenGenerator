@@ -39,5 +39,5 @@ function generateSemester6InverseFunction() {
 }
 
 const semester6Exercises = [
-  { id: "aufgabe_umkehrfunktion", topic: "Umkehrfunktionen", label: "Umkehrfunktion einer Potenzfunktion", generate: generateSemester6InverseFunction }
+  { id: "aufgabe_umkehrfunktion", topic: "Potenzfunktionen", label: "Umkehrfunktion einer Potenzfunktion", generate: generateSemester6InverseFunction }
 ];

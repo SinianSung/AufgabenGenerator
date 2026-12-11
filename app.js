@@ -98,15 +98,70 @@ function nullstellenStandard([x1, x2]) {
   return `${a}x^2 ${signB}${Math.abs(b)}x${signC}${Math.abs(c)}`;
 }
 
-const semesters = [
-  { id: "semester1", label: "Semester 1", exercises: semester1Exercises },
-  { id: "semester2", label: "Semester 2", exercises: semester2Exercises },
-  { id: "semester3", label: "Semester 3", exercises: semester3Exercises },
-  { id: "semester4", label: "Semester 4", exercises: semester4Exercises },
-  { id: "semester5", label: "Semester 5", exercises: semester5Exercises },
-  { id: "semester6", label: "Semester 6", exercises: semester6Exercises },
-  { id: "maturjahr", label: "Maturjahr", exercises: [...semester7Exercises, ...semester8Exercises] }
+// The curriculum: semesters and their topics, in teaching order. An exercise is shown in
+// the semester whose list contains its topic, no matter which semesterN.js file defines it.
+const curriculum = [
+  { id: "semester1", label: "Semester 1", topics: ["Grundlagen", "Terme", "Ebene Geometrie", "Trigonometrie"] },
+  { id: "semester2", label: "Semester 2", topics: ["Gleichungen", "Bruchterme", "Funktionen I", "Statistik"] },
+  { id: "semester3", label: "Semester 3", topics: ["Kreisfiguren", "Quadratische Gleichungen", "Gleichungssysteme", "Quadratische Funktionen"] },
+  { id: "semester4", label: "Semester 4", topics: ["Trigonometrie II", "Potenzfunktionen", "Logarithmen und Exponentialfunktionen", "Stereometrie"] },
+  { id: "semester5", label: "Semester 5", topics: ["Wahrscheinlichkeitsrechnung", "Exponential- und Logarithmenfunktionen", "Folgen und Reihen", "Grenzwerte"] },
+  { id: "semester6", label: "Semester 6", topics: ["Funktionen III", "Grundlagen Differentialrechnungen", "Anwendungen Differentialrechnungen"] },
+  { id: "maturjahr", label: "Maturjahr", topics: ["Integralrechnung", "Vektoralgebra", "Vektorgeometrie", "Stochastik", "Ausbau Differentialrechnung"] }
 ];
+
+const exerciseFiles = [
+  ["semester1", semester1Exercises],
+  ["semester2", semester2Exercises],
+  ["semester3", semester3Exercises],
+  ["semester4", semester4Exercises],
+  ["semester5", semester5Exercises],
+  ["semester6", semester6Exercises],
+  ["maturjahr", semester7Exercises],
+  ["maturjahr", semester8Exercises]
+];
+
+function placeholderExercise(semesterId, topic) {
+  return {
+    id: `platzhalter_${semesterId}_${topic}`,
+    topic,
+    label: `${topic}: noch keine Aufgabe`,
+    placeholder: true,
+    generate: () => [`*Für das Thema «${topic}» gibt es noch keine Aufgabe.*`, "–"]
+  };
+}
+
+const semesters = curriculum.map(({ id, label, topics }) => ({ id, label, topics: [...topics], exercises: [] }));
+
+for (const [fileSemesterId, exercises] of exerciseFiles) {
+  for (const exercise of exercises) {
+    let semester = semesters.find((item) => item.topics.includes(exercise.topic));
+    if (!semester) {
+      // Topic missing from the curriculum: keep it in its file's semester, listed after the others.
+      console.warn(`Thema «${exercise.topic}» (${exercise.id}) steht nicht im Lehrplan.`);
+      semester = semesters.find((item) => item.id === fileSemesterId);
+      const topic = exercise.topic || "Sonstige";
+      if (!semester.topics.includes(topic)) semester.topics.push(topic);
+    }
+    semester.exercises.push(exercise);
+  }
+}
+
+for (const semester of semesters) {
+  for (const topic of semester.topics) {
+    if (!semester.exercises.some((exercise) => (exercise.topic || "Sonstige") === topic)) {
+      semester.exercises.push(placeholderExercise(semester.id, topic));
+    }
+  }
+}
+
+// Exercises of a semester (optionally one topic), in curriculum topic order, then by label.
+function semesterExercisesInOrder(semester, selectedTopic = "") {
+  const topicIndex = (exercise) => semester.topics.indexOf(exercise.topic || "Sonstige");
+  return semester.exercises
+    .filter((exercise) => !selectedTopic || (exercise.topic || "Sonstige") === selectedTopic)
+    .sort((a, b) => topicIndex(a) - topicIndex(b) || a.label.localeCompare(b.label, "de", { numeric: true }));
+}
 
 const semesterSelector = document.querySelector("#semester-select");
 const topicSelector = document.querySelector("#topic-select");
@@ -129,8 +184,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
   function populateTopicSelector() {
     if (!topicSelector) return;
     const semester = semesters.find((item) => item.id === semesterSelector.value);
-    const topics = [...new Set(semester.exercises.map((exercise) => exercise.topic || "Sonstige"))]
-      .sort((a, b) => a.localeCompare(b, "de"));
+    const topics = semester.topics;
     topicSelector.replaceChildren();
     const allOption = document.createElement("option");
     allOption.value = "";
@@ -148,9 +202,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     const semester = semesters.find((item) => item.id === semesterSelector.value);
     selector.replaceChildren();
     const selectedTopic = topicSelector?.value || "";
-    const exercises = semester.exercises.filter((exercise) =>
-      !selectedTopic || (exercise.topic || "Sonstige") === selectedTopic
-    );
+    const exercises = semesterExercisesInOrder(semester, selectedTopic);
     for (const exercise of exercises) {
       const option = document.createElement("option");
       option.value = exercise.id;

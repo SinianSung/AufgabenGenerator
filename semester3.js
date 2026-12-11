@@ -94,13 +94,13 @@ function generateWurzelgleichungen() {
 
 function lineareSubstitutionGleichungen() {
   const a = randomNonzero(-5, 5);
-  const b = randomInt(-10, 10);
+  const b = randomNonzero(-10, 10);
   const c = randomInt(-10, 10);
   const discriminant = b ** 2 - 4 * a * c;
   const e = randomInt(1, 5);
   const f = randomInt(-10, 10);
-  const exercise = cleanSigns(`$${a}\\cdot (${e}\\cdot x+${f})^2 +${b}\\cdot (${e}\\cdot x+${f})+${c}=0$`);
-  let result = `$u = ${e}\\cdot x+${f}, `;
+  const exercise = cleanSigns(`$${a}\\cdot (${e}x+${f})^2 +${b}\\cdot (${e}x+${f})+${c}=0$`);
+  let result = `$u = ${e}x+${f}, `;
   if (discriminant > 0) {
     const uValues = [(-b + Math.sqrt(discriminant)) / (2 * a), (-b - Math.sqrt(discriminant)) / (2 * a)];
     result += `u_1 =${uValues[0]}, u_2 =${uValues[1]}, `;
@@ -318,19 +318,181 @@ function generateSemester3BinomEquation() {
   return [exercise, `$x_{1,2}=-${a}\\pm\\sqrt{${b}},\\ x_1=${x1.toFixed(3)},\\ x_2=${x2.toFixed(3)}$`];
 }
 
+// Vieta: one solution is given, find the missing parameter (linear coefficient or
+// constant) and the second solution. Built as k*(q1*x - p1)*(q2*x - p2).
+function generateSemester3VietaParameter() {
+  const randomRoot = () => {
+    const denominator = pick([1, 1, 1, 2, 3]);
+    const range = denominator === 1 ? 12 : 5;
+    let numerator = randomNonzero(-range, range);
+    while (gcd(numerator, denominator) !== 1) numerator = randomNonzero(-range, range);
+    return [numerator, denominator];
+  };
+  const [p1, q1] = randomRoot();
+  let [p2, q2] = randomRoot();
+  while (p1 * q2 === p2 * q1) [p2, q2] = randomRoot();
+  const k = pick([1, 1, 1, 2]);
+  const a = k * q1 * q2;
+  const b = -k * (p1 * q2 + p2 * q1);
+  const c = k * p1 * p2;
+  const x1 = formatRational(p1 / q1);
+  const x2 = formatRational(p2 / q2);
+
+  if (Math.random() < 0.5) {
+    const name = pick(["p", "b", "k", "\\varphi"]);
+    const exercise = `$${formatTerms([[a, "x^2"], [1, `${name}${name.startsWith("\\") ? " " : ""}x`], [c, ""]])}=0,\\quad x_1=${x1}$`;
+    return [exercise, `$${name}=${b},\\ x_2=${x2}$`];
+  }
+  const name = pick(["q", "c", "k"]);
+  const exercise = `$${formatTerms([[a, "x^2"], [b, "x"], [1, name]])}=0,\\quad x_1=${x1}$`;
+  return [exercise, `$${name}=${c},\\ x_2=${x2}$`];
+}
+
+// --- Quadratische Gleichungen mit Parametern (Fallunterscheidung) ---------------
+
+// Reduced fraction as LaTeX: fractionTex(-6, 8) -> "-\frac{3}{4}", fractionTex(8, 4) -> "2".
+function fractionTex(numerator, denominator) {
+  if (denominator < 0) [numerator, denominator] = [-numerator, -denominator];
+  const divisor = gcd(numerator, denominator) || 1;
+  const n = numerator / divisor;
+  const d = denominator / divisor;
+  if (d === 1) return String(n);
+  return `${n < 0 ? "-" : ""}\\frac{${Math.abs(n)}}{${d}}`;
+}
+
+// Parameter in the constant term: kx^2 + bx + a = 0.
+function parameterInConstant() {
+  const name = pick(["a", "k", "c", "q"]);
+  const k = pick([1, 1, 1, 2, 3]);
+  const b = randomNonzero(-8, 8);
+  const discriminant = formatTerms([[b * b, ""], [-4 * k, name]]);
+  const critical = fractionTex(b * b, 4 * k);
+  const exercise = `$${formatTerms([[k, "x^2"], [b, "x"], [1, name]])}=0$`;
+  const result = [
+    `$D=${discriminant}$`,
+    `$${name}<${critical}$: zwei Lösungen $x_{1,2}=\\frac{${-b}\\pm\\sqrt{${discriminant}}}{${2 * k}}$`,
+    `$${name}=${critical}$: eine Lösung $x=${fractionTex(-b, 2 * k)}$`,
+    `$${name}>${critical}$: keine Lösung`
+  ].join("\n");
+  return [exercise, result];
+}
+
+// Parameter as leading coefficient: tx^2 + bx + c = 0 (t = 0 gives a linear equation).
+function parameterInLeadingCoefficient() {
+  const name = pick(["t", "a", "k"]);
+  const b = randomNonzero(-8, 8);
+  const c = randomNonzero(-9, 9);
+  const discriminant = formatTerms([[b * b, ""], [-4 * c, name]]);
+  const critical = fractionTex(b * b, 4 * c);
+  const twoSolutions = c > 0 ? `${name}<${critical}` : `${name}>${critical}`;
+  const noSolution = c > 0 ? `${name}>${critical}` : `${name}<${critical}`;
+  const exercise = `$${formatTerms([[1, `${name}x^2`], [b, "x"], [c, ""]])}=0$`;
+  const result = [
+    `$${name}=0$: lineare Gleichung, $x=${fractionTex(-c, b)}$`,
+    `$${name}\\neq0$: $D=${discriminant}$`,
+    `$${twoSolutions},\\ ${name}\\neq0$: zwei Lösungen $x_{1,2}=\\frac{${-b}\\pm\\sqrt{${discriminant}}}{2${name}}$`,
+    `$${name}=${critical}$: eine Lösung $x=${fractionTex(-2 * c, b)}$`,
+    `$${noSolution}$: keine Lösung`
+  ].join("\n");
+  return [exercise, result];
+}
+
+// Parameter in the linear term: x^2 + ux + c = 0.
+function parameterInLinearTerm() {
+  const name = pick(["u", "p", "b", "m"]);
+  const s = randomInt(1, 6);
+  const c = Math.random() < 0.2 ? -s * s : s * s;
+  const exercise = `$${formatTerms([[1, "x^2"], [1, `${name}x`], [c, ""]])}=0$`;
+  const discriminant = formatTerms([[1, `${name}^2`], [-4 * c, ""]]);
+  const solutions = `$x_{1,2}=\\frac{-${name}\\pm\\sqrt{${discriminant}}}{2}$`;
+  if (c < 0) {
+    return [exercise, `$D=${discriminant}>0$ für alle $${name}$: immer zwei Lösungen ${solutions}`];
+  }
+  const result = [
+    `$D=${discriminant}$`,
+    `$${name}<-${2 * s}$ oder $${name}>${2 * s}$: zwei Lösungen ${solutions}`,
+    `$${name}=${2 * s}$: eine Lösung $x=${-s}$; $${name}=-${2 * s}$: eine Lösung $x=${s}$`,
+    `$-${2 * s}<${name}<${2 * s}$: keine Lösung`
+  ].join("\n");
+  return [exercise, result];
+}
+
+// Two parameters, built from the solutions x1 = p1*M + q1*N and x2 = p2*M + q2*N,
+// expanded and with some terms moved to the right-hand side (e.g. x^2-mn=m^2+nx).
+function parameterTwoParameters() {
+  const [M, N] = pick([["m", "n"], ["a", "b"], ["p", "q"], ["r", "s"]]);
+  const randomRoot = () => {
+    let root = [0, 0];
+    while (root[0] === 0 && root[1] === 0) root = [randomInt(-2, 2), randomInt(-2, 2)];
+    return root;
+  };
+  const [p1, q1] = randomRoot();
+  let [p2, q2] = randomRoot();
+  while (p1 === p2 && q1 === q2) [p2, q2] = randomRoot();
+
+  const terms = [
+    [-(p1 + p2), `${M}x`],
+    [-(q1 + q2), `${N}x`],
+    [p1 * p2, `${M}^2`],
+    [p1 * q2 + p2 * q1, `${M}${N}`],
+    [q1 * q2, `${N}^2`]
+  ].filter(([coefficient]) => coefficient !== 0);
+  const left = [[1, "x^2"]];
+  const right = [];
+  for (const [coefficient, variable] of terms) {
+    if (Math.random() < 0.5) left.push([coefficient, variable]);
+    else right.push([-coefficient, variable]);
+  }
+  const exercise = `$${formatTerms(left)}=${formatTerms(right)}$`;
+
+  const x1 = formatTerms([[p1, M], [q1, N]]);
+  const x2 = formatTerms([[p2, M], [q2, N]]);
+  // x1 = x2  <=>  dp*M + dq*N = 0
+  const dp = p1 - p2;
+  const dq = q1 - q2;
+  let condition;
+  let doubleRoot;
+  if (dq === 0) {
+    condition = `${M}=0`;
+    doubleRoot = formatTerms([[q1, N]]);
+  } else if (dp === 0) {
+    condition = `${N}=0`;
+    doubleRoot = formatTerms([[p1, M]]);
+  } else {
+    condition = `${N}=${formatTerms([[-dp / dq, M]])}`;
+    doubleRoot = formatTerms([[p1 - q1 * dp / dq, M]]);
+  }
+  const result = [
+    `$(${formatTerms([[1, "x"], [-p1, M], [-q1, N]])})(${formatTerms([[1, "x"], [-p2, M], [-q2, N]])})=0$`,
+    `$x_1=${x1},\\ x_2=${x2}$`,
+    `Für $${condition}$ nur eine Lösung: $x=${doubleRoot}$`
+  ].join("\n");
+  return [exercise, result];
+}
+
+// Four parts a)-d) like the textbook: parameter in constant, leading coefficient,
+// linear term, and two parameters.
+function generateSemester3ParameterEquations() {
+  const types = [parameterInConstant, parameterInLeadingCoefficient, parameterInLinearTerm, parameterTwoParameters];
+  let index = 0;
+  return multiQuestion(() => types[index++](), "Lösen Sie die Parametergleichungen mit Fallunterscheidung nach $x$ auf.", 4)();
+}
+
 const semester3Exercises = [
-  { id: "generate_kreisaufgaben", topic: "Kreisgeometrie", label: "Kreisberechnungen", generate: generateKreisaufgaben },
-  { id: "generate_wurzelgleichungen", topic: "quadratische Gleichungen", label: "Wurzelgleichungen", generate: multiQuestion(generateWurzelgleichungen, "Lösen Sie die Gleichung.") },
-  { id: "lineare_substitution_gleichungen", topic: "quadratische Gleichungen", label: "Gleichungen mit linearer Substitution", generate: multiQuestion(lineareSubstitutionGleichungen, "Lösen Sie die Gleichung mit einer Substitution.", 2) },
-  { id: "biquadratische_gleichungen", topic: "quadratische Gleichungen", label: "Biquadratische Gleichungen", generate: multiQuestion(biquadratischeGleichungen, "Lösen Sie die Gleichung.") },
-  { id: "dreipunkte_parabel", topic: "quadratische Funktionen", label: "Parabel durch drei Punkte", generate: dreipunkteParabel },
-  { id: "scheitelpunktsform_skizzieren", topic: "quadratische Funktionen", label: "Skizzieren in Scheitelpunktform", generate: scheitelpunktsformSkizzieren },
-  { id: "nullpunktsform_skizzieren", topic: "quadratische Funktionen", label: "Skizzieren in Nullstellenform", generate: nullpunktsformSkizzieren },
-  { id: "wortparabel", topic: "quadratische Funktionen", label: "Parabel-Worträtsel", generate: wordParabola },
-  { id: "parabel_challenge", topic: "quadratische Funktionen", label: "Parabelaufgabe", generate: parabelChallenge },
-  { id: "3_03_quadratisches_erganzen_wert", topic: "quadratische Gleichungen", label: "Quadratisches Ergänzen – Wert", generate: multiQuestion(generateSemester3QuadraticCompleteValue, "Bestimmen Sie die quadratische Ergänzung.") },
-  { id: "3_04_quadratisch_erganzen", topic: "quadratische Gleichungen", label: "Quadratisches Ergänzen – Gleichung lösen", generate: multiQuestion(generateSemester3QuadraticComplete, "Lösen Sie die Gleichung durch quadratisches Ergänzen.", 2) },
-  { id: "3_05_quadratische_gleichungen", topic: "quadratische Gleichungen", label: "Quadratische Gleichungen", generate: multiQuestion(generateSemester3QuadraticFormula, "Lösen Sie die Gleichung.") },
-  { id: "3_02_binom_gleichungen", topic: "quadratische Gleichungen", label: "Binom-Gleichungen", generate: multiQuestion(generateSemester3BinomEquation, "Lösen Sie die Gleichung.") },
+  { id: "generate_kreisaufgaben", topic: "Kreisfiguren", label: "Kreisberechnungen", generate: generateKreisaufgaben },
+  { id: "generate_wurzelgleichungen", topic: "Quadratische Gleichungen", label: "Wurzelgleichungen", generate: multiQuestion(generateWurzelgleichungen, "Lösen Sie die Gleichung.") },
+  { id: "lineare_substitution_gleichungen", topic: "Quadratische Gleichungen", label: "Gleichungen mit linearer Substitution", generate: multiQuestion(lineareSubstitutionGleichungen, "Lösen Sie die Gleichung mit einer Substitution.", 2) },
+  { id: "biquadratische_gleichungen", topic: "Quadratische Gleichungen", label: "Biquadratische Gleichungen", generate: multiQuestion(biquadratischeGleichungen, "Lösen Sie die Gleichung.") },
+  { id: "dreipunkte_parabel", topic: "Quadratische Funktionen", label: "Parabel durch drei Punkte", generate: dreipunkteParabel },
+  { id: "scheitelpunktsform_skizzieren", topic: "Quadratische Funktionen", label: "Skizzieren in Scheitelpunktform", generate: scheitelpunktsformSkizzieren },
+  { id: "nullpunktsform_skizzieren", topic: "Quadratische Funktionen", label: "Skizzieren in Nullstellenform", generate: nullpunktsformSkizzieren },
+  { id: "wortparabel", topic: "Quadratische Funktionen", label: "Parabel-Worträtsel", generate: wordParabola },
+  { id: "parabel_challenge", topic: "Quadratische Funktionen", label: "Parabelaufgabe", generate: parabelChallenge },
+  { id: "3_03_quadratisches_erganzen_wert", topic: "Quadratische Gleichungen", label: "Quadratisches Ergänzen – Wert", generate: multiQuestion(generateSemester3QuadraticCompleteValue, "Bestimmen Sie die quadratische Ergänzung.") },
+  { id: "3_04_quadratisch_erganzen", topic: "Quadratische Gleichungen", label: "Quadratisches Ergänzen – Gleichung lösen", generate: multiQuestion(generateSemester3QuadraticComplete, "Lösen Sie die Gleichung durch quadratisches Ergänzen.", 2) },
+  { id: "3_05_quadratische_gleichungen", topic: "Quadratische Gleichungen", label: "Quadratische Gleichungen", generate: multiQuestion(generateSemester3QuadraticFormula, "Lösen Sie die Gleichung.") },
+  { id: "3_06_vieta_1", topic: "Quadratische Gleichungen", label: "Vieta I", generate: multiQuestion(generateSemester3VietaParameter, "Bestimmen Sie den Parameter und die zweite Lösung $x_2$, wenn eine Lösung gegeben ist.", 4) },
+  { id: "3_07_parametergleichungen", topic: "Quadratische Gleichungen", label: "Quadratische Gleichungen mit Parametern", generate: generateSemester3ParameterEquations },
+  { id: "3_02_binom_gleichungen", topic: "Quadratische Gleichungen", label: "Binom-Gleichungen", generate: multiQuestion(generateSemester3BinomEquation, "Lösen Sie die Gleichung.") },
   { id: "additionsverfahren", topic: "Gleichungssysteme", label: "Lineares Gleichungssystem mit Additionsverfahren lösen", generate: additionsverfahren }
 ];

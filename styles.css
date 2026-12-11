@@ -20,6 +20,56 @@ body {
   padding: 48px 0;
 }
 
+/* Navigation bar at the top of every page */
+.site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  padding: 10px max(16px, calc((100% - 1100px) / 2));
+  border-bottom: 1px solid #dce4ef;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(34 54 84 / 5%);
+}
+
+.site-nav-brand {
+  color: #202b3c;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.site-nav-links {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.site-nav-links a {
+  padding: 8px 12px;
+  border-radius: 7px;
+  color: #526075;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-nav-links a:hover {
+  color: #235db5;
+  background: #eef3fb;
+}
+
+.site-nav-links a[aria-current="page"] {
+  color: #fff;
+  background: #235db5;
+}
+
+.site-nav .theme-menu {
+  position: static;
+}
+
 header {
   margin-bottom: 30px;
 }
@@ -151,6 +201,13 @@ button:hover {
   background: #194b94;
 }
 
+button:disabled,
+button:disabled:hover {
+  opacity: 0.45;
+  background: #235db5;
+  cursor: not-allowed;
+}
+
 .pdf-help {
   flex-basis: 100%;
   margin: 0;
@@ -172,6 +229,33 @@ textarea {
 
 .student-names-control {
   flex-basis: 100%;
+}
+
+.group-names-foldout {
+  margin-top: 10px;
+}
+
+.group-names-foldout > summary {
+  width: fit-content;
+  color: #235db5;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.group-names-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.controls .group-names-control label {
+  margin: 0;
+}
+
+.group-names-control input {
+  width: 80px;
 }
 
 .teacher-output {
@@ -209,6 +293,110 @@ textarea {
   margin-bottom: 10px;
 }
 
+/* Startseite (index.html) */
+.start-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.start-card {
+  display: block;
+  padding: 24px;
+  border: 1px solid #dce4ef;
+  border-radius: 12px;
+  color: inherit;
+  background: #fff;
+  box-shadow: 0 6px 20px rgb(34 54 84 / 5%);
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+
+.start-card:hover,
+.start-card:focus-visible {
+  border-color: #235db5;
+  box-shadow: 0 10px 28px rgb(34 54 84 / 12%);
+  transform: translateY(-3px);
+}
+
+.start-card:focus-visible {
+  outline: 3px solid #9fc2f6;
+  outline-offset: 2px;
+}
+
+.start-icon {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 2.2rem;
+}
+
+.start-card h2 {
+  margin-bottom: 8px;
+  color: #235db5;
+  font-size: 1.2rem;
+}
+
+.start-card p {
+  margin: 0;
+  color: #526075;
+  line-height: 1.5;
+}
+
+/* Gruppeneinteilung (groups.html) */
+.groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.group-card {
+  padding: 18px 20px;
+  border: 1px solid #dce4ef;
+  border-top: 5px solid #235db5;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgb(34 54 84 / 5%);
+  break-inside: avoid;
+}
+
+.group-card h2 {
+  margin-bottom: 10px;
+  font-size: 1.15rem;
+}
+
+.group-card ul {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.group-copy-box {
+  margin-top: 20px;
+}
+
+.group-copy-box textarea {
+  min-height: 0;
+}
+
+.group-copy-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.copy-feedback {
+  color: #2e7d32;
+  font-weight: 700;
+}
+
+.joker-card {
+  border-top-color: #d08a1e;
+  border-style: dashed;
+  border-top-style: solid;
+}
+
 button:focus-visible,
 select:focus-visible,
 input[type="number"]:focus-visible {
@@ -227,6 +415,22 @@ input[type="number"]:focus-visible {
 }
 
 .print-results {
+  display: none;
+}
+
+/* Footer on every printed page (print-footer.js). On screen the layout table acts
+   like normal blocks and the footer is hidden. */
+.print-layout,
+.print-layout > tbody,
+.print-layout > tbody > tr,
+.print-layout > tbody > tr > td {
+  display: block;
+  width: 100%;
+  padding: 0;
+}
+
+.print-layout > tfoot,
+.print-footer {
   display: none;
 }
 
@@ -382,7 +586,7 @@ pre {
 
 @media (max-width: 700px) {
   .page {
-    padding: 64px 0 30px;
+    padding: 32px 0 30px;
   }
 
   .exercise-image-layout {
@@ -447,6 +651,7 @@ pre {
     color: #8fa6c6;
   }
 
+  [data-theme="dark"] .start-card p,
   [data-theme="dark"] .intro,
   [data-theme="dark"] .pdf-help {
     color: #a5b3c7;
@@ -456,14 +661,61 @@ pre {
     color: #8ab4f8;
   }
 
+  [data-theme="dark"] .start-card {
+    color: inherit;
+  }
+
+  [data-theme="dark"] .site-nav {
+    border-bottom-color: #2c3a4e;
+    background: #18212d;
+    box-shadow: none;
+  }
+
+  [data-theme="dark"] .site-nav-brand {
+    color: #e3e9f2;
+  }
+
+  [data-theme="dark"] .site-nav-links a {
+    color: #a5b3c7;
+  }
+
+  [data-theme="dark"] .site-nav-links a:hover {
+    color: #e3e9f2;
+    background: #222d3b;
+  }
+
+  [data-theme="dark"] .site-nav-links a[aria-current="page"] {
+    color: #fff;
+    background: #2f6fd0;
+  }
+
+  [data-theme="dark"] .start-card h2,
+  [data-theme="dark"] .start-card:hover {
+    color: #8ab4f8;
+  }
+
+  [data-theme="dark"] .start-card:hover {
+    border-color: #4d82d6;
+  }
+
   [data-theme="dark"] .controls,
   [data-theme="dark"] .output-card,
   [data-theme="dark"] .result-foldout,
   [data-theme="dark"] .teacher-student-sheet,
-  [data-theme="dark"] .teacher-answer-key {
+  [data-theme="dark"] .teacher-answer-key,
+  [data-theme="dark"] .group-card,
+  [data-theme="dark"] .start-card {
     border-color: #2c3a4e;
     background: #18212d;
     box-shadow: none;
+  }
+
+  [data-theme="dark"] .group-card {
+    border-top-color: #2f6fd0;
+  }
+
+  [data-theme="dark"] .joker-card {
+    border-top-color: #e0a040;
   }
 
   [data-theme="dark"] .result-card {
@@ -488,6 +740,10 @@ pre {
     background: #3d7fe0;
   }
 
+  [data-theme="dark"] button:disabled {
+    background: #2f6fd0;
+  }
+
   [data-theme="dark"] button:focus-visible,
   [data-theme="dark"] select:focus-visible,
   [data-theme="dark"] input[type="number"]:focus-visible {
@@ -496,6 +752,10 @@ pre {
 
   [data-theme="dark"] #status {
     color: #ff8a8a;
+  }
+
+  [data-theme="dark"] .group-names-foldout > summary {
+    color: #8ab4f8;
   }
 
   [data-theme="dark"] .result-foldout > summary::before {
@@ -530,6 +790,14 @@ pre {
 @page {
   size: A4;
   margin: 15mm;
+
+  /* Page number in the bottom margin, below the footer (Chrome/Edge 131+). */
+  @bottom-center {
+    content: "Seite " counter(page) " / " counter(pages);
+    color: #555;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9pt;
+  }
 }
 
 @media print {
@@ -548,6 +816,60 @@ pre {
     min-width: 0;
   }
 
+  /* The table footer (an empty spacer) is repeated on every page and keeps the
+     content clear of the fixed footer, which is also repeated on every page. */
+  .print-layout {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-layout > tbody {
+    display: table-row-group;
+  }
+
+  .print-layout > tbody > tr {
+    display: table-row;
+  }
+
+  .print-layout > tbody > tr > td,
+  .print-layout > tfoot > tr > td {
+    display: table-cell;
+    padding: 0;
+  }
+
+  .print-layout > tfoot {
+    display: table-footer-group;
+  }
+
+  .print-layout > tfoot > tr {
+    display: table-row;
+  }
+
+  .print-footer-space {
+    height: 24mm;
+  }
+
+  .print-footer {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 20mm;
+    border-top: 0.3mm solid #ccc;
+    padding-top: 2mm;
+    color: #555;
+    font-size: 9pt;
+  }
+
+  .print-footer img {
+    width: 17mm;
+    height: 17mm;
+  }
+
   .page {
     width: auto;
     margin: 0;
@@ -559,6 +881,7 @@ pre {
   }
 
   header .intro,
+  .site-nav,
   .teacher-header,
   .theme-menu,
   .controls,
@@ -580,6 +903,7 @@ pre {
   }
 
   .teacher-student-sheet + .teacher-student-sheet,
+  .teacher-self-assessment,
   .teacher-answer-key {
     break-before: page;
     page-break-before: always;
@@ -595,6 +919,30 @@ pre {
   .teacher-solution h4 {
     margin-bottom: 6px;
     font-size: 11pt;
+  }
+
+  /* 10 cm writing area with 5 mm squares below every exercise (not below the
+     self-assessment). Exercise and grid are kept together on one page. */
+  .teacher-exercise:not(.teacher-self-assessment),
+  .exercise-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .teacher-exercise:not(.teacher-self-assessment)::after,
+  .exercise-card::after {
+    content: "";
+    display: block;
+    height: 100mm;
+    margin-top: 4mm;
+    border-right: 0.2mm solid #bbb;
+    border-bottom: 0.2mm solid #bbb;
+    background-image:
+      linear-gradient(to right, #bbb 0.2mm, transparent 0.2mm),
+      linear-gradient(to bottom, #bbb 0.2mm, transparent 0.2mm);
+    background-size: 5mm 5mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .outputs {

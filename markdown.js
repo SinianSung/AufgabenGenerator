@@ -864,7 +864,12 @@ class LatexParser {
       space.setAttribute("width", this.parseArgument().textContent);
       return space;
     }
-    if (["left", "right", "limits", "quad", "qquad", "big", "Big", "bigg", "Bigg", "displaystyle"].includes(command)) {
+    if (command === "quad" || command === "qquad") {
+      const space = mathElement("mspace");
+      space.setAttribute("width", command === "quad" ? "1em" : "2em");
+      return space;
+    }
+    if (["left", "right", "limits", "big", "Big", "bigg", "Bigg", "displaystyle"].includes(command)) {
       return mathElement("mspace");
     }
     if (command === "int") return mathToken("mo", "∫");

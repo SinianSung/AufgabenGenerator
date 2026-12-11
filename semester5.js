@@ -410,6 +410,67 @@ function generateSemester5ConditionalProbabilityWords() {
   return [exercise, asked.map(describe).join("\n")];
 }
 
+// ---------------------------------------------------------------------------
+// Folgen und Reihen
+// ---------------------------------------------------------------------------
+
+function semester5SignedFraction(numerator, denominator) {
+  const sign = numerator * denominator < 0 ? "-" : "";
+  return sign + semester5Fraction(Math.abs(numerator), Math.abs(denominator));
+}
+
+// "d·n + c" written as a clean linear term in n, e.g. 4n, -n+3, 2n-1.
+function semester5LinearInN(d, c) {
+  const nPart = d === 1 ? "n" : d === -1 ? "-n" : `${d}n`;
+  if (c === 0) return nPart;
+  return `${nPart}${c > 0 ? "+" : "-"}${Math.abs(c)}`;
+}
+
+function semester5SignedTerm(value) {
+  return value >= 0 ? `+${value}` : `-${Math.abs(value)}`;
+}
+
+// One sequence; the exercise shows the first five terms, the solution a recursive and an explicit form.
+function generateSemester5SequenceRepresentation() {
+  const type = pick(["arithmetisch", "geometrisch", "geometrisch_bruch", "quadratisch"]);
+  let terms;
+  let recursive;
+  let explicit;
+
+  if (type === "arithmetisch") {
+    const first = randomInt(-5, 12);
+    const d = randomNonzero(-5, 6);
+    terms = Array.from({ length: 5 }, (_, i) => String(first + i * d));
+    recursive = `a_{n+1}=a_n${semester5SignedTerm(d)}`;
+    explicit = semester5LinearInN(d, first - d);
+  } else if (type === "geometrisch") {
+    const first = randomNonzero(-4, 5);
+    const q = pick([2, 3, -2, -3]);
+    terms = Array.from({ length: 5 }, (_, i) => String(first * q ** i));
+    recursive = `a_{n+1}=${q}\\cdot a_n`;
+    const factor = first === 1 ? "" : first === -1 ? "-" : `${first}\\cdot `;
+    explicit = `${factor}${q < 0 ? `(${q})` : q}^{n-1}`;
+  } else if (type === "geometrisch_bruch") {
+    const first = randomInt(1, 6);
+    const denominator = pick([2, 3]);
+    const sign = pick([1, -1]);
+    terms = Array.from({ length: 5 }, (_, i) => semester5SignedFraction(first * sign ** i, denominator ** i));
+    const q = sign < 0 ? `-\\frac{1}{${denominator}}` : `\\frac{1}{${denominator}}`;
+    recursive = `a_{n+1}=${q}\\cdot a_n`;
+    explicit = `${first === 1 ? "" : `${first}\\cdot `}\\left(${q}\\right)^{n-1}`;
+  } else {
+    const b = randomInt(-3, 2);
+    const c = randomInt(-3, 3);
+    terms = Array.from({ length: 5 }, (_, i) => String((i + 1) ** 2 + b * (i + 1) + c));
+    recursive = `a_{n+1}=a_n+${semester5LinearInN(2, 1 + b)}`;
+    explicit = `n^{2}${b === 0 ? "" : b === 1 ? "+n" : b === -1 ? "-n" : `${semester5SignedTerm(b)}n`}${c === 0 ? "" : semester5SignedTerm(c)}`;
+  }
+
+  const exercise = `$${terms.join(";\\ ")};\\ \\ldots$`;
+  const result = `rekursiv: $a_1=${terms[0]}$, $${recursive}$; explizit: $a_n=${explicit}$`;
+  return [exercise, result];
+}
+
 const semester5Exercises = [
   { id: "zerstauber", topic: "Stereometrie", label: "Tröpfchen im Zerstäuber", generate: generateSemester5Atomizer },
   { id: "gartenweg", topic: "Stereometrie", label: "Kies für einen Gartenweg", generate: generateSemester5GardenPath },
@@ -419,12 +480,13 @@ const semester5Exercises = [
   { id: "kegelstumpf", topic: "Stereometrie", label: "Kegelstumpf", generate: generateSemester5Frustum },
   { id: "kegelmantel", topic: "Stereometrie", label: "Kegelmantel", generate: generateSemester5ConeMantle },
   { id: "zweikugeln", topic: "Stereometrie", label: "Zwei sich berührende Kugeln", generate: generateSemester5TwoSpheres },
-  { id: "vierfeldertafel", topic: "Wahrscheinlichkeit", label: "Vierfeldertafel", generate: generateSemester5FourFieldTable },
-  { id: "bayes", topic: "Wahrscheinlichkeit", label: "Satz von Bayes", generate: generateSemester5Bayes },
-  { id: "stochastisch_unabhaengig", topic: "Wahrscheinlichkeit", label: "Baumdiagramm", generate: generateSemester5IndependentEvents },
-  { id: "aufgabe_teilbarkeit", topic: "Wahrscheinlichkeit", label: "Teilbarkeitswahrscheinlichkeit", generate: generateSemester5DivisibilityProbability },
-  { id: "bedingte_wahrscheinlichkeit_worte", topic: "Wahrscheinlichkeit", label: "Bedingte Wahrscheinlichkeiten in Worten", generate: generateSemester5ConditionalProbabilityWords },
-  { id: "read_exponential", topic: "Exponential- und Logarithmusfunktionen", label: "Exponentialfunktion ablesen", generate: generateSemester5ReadExponential },
-  { id: "read_logarithm", topic: "Exponential- und Logarithmusfunktionen", label: "Logarithmusfunktion ablesen", generate: generateSemester5ReadLogarithm },
-  { id: "temperaturverlauf", topic: "Exponential- und Logarithmusfunktionen", label: "Erwärmen und Abkühlen (Temperaturverlauf)", generate: generateSemester5NewtonTemperature }
+  { id: "vierfeldertafel", topic: "Wahrscheinlichkeitsrechnung", label: "Vierfeldertafel", generate: generateSemester5FourFieldTable },
+  { id: "bayes", topic: "Wahrscheinlichkeitsrechnung", label: "Satz von Bayes", generate: generateSemester5Bayes },
+  { id: "stochastisch_unabhaengig", topic: "Wahrscheinlichkeitsrechnung", label: "Baumdiagramm", generate: generateSemester5IndependentEvents },
+  { id: "aufgabe_teilbarkeit", topic: "Wahrscheinlichkeitsrechnung", label: "Teilbarkeitswahrscheinlichkeit", generate: generateSemester5DivisibilityProbability },
+  { id: "bedingte_wahrscheinlichkeit_worte", topic: "Wahrscheinlichkeitsrechnung", label: "Bedingte Wahrscheinlichkeiten in Worten", generate: generateSemester5ConditionalProbabilityWords },
+  { id: "read_exponential", topic: "Exponential- und Logarithmenfunktionen", label: "Exponentialfunktion ablesen", generate: generateSemester5ReadExponential },
+  { id: "read_logarithm", topic: "Exponential- und Logarithmenfunktionen", label: "Logarithmusfunktion ablesen", generate: generateSemester5ReadLogarithm },
+  { id: "temperaturverlauf", topic: "Exponential- und Logarithmenfunktionen", label: "Erwärmen und Abkühlen (Temperaturverlauf)", generate: generateSemester5NewtonTemperature },
+  { id: "folgen_darstellung", topic: "Folgen und Reihen", label: "Rekursive und explizite Darstellung", generate: multiQuestion(generateSemester5SequenceRepresentation, "Bestimmen Sie je eine rekursive und eine explizite Darstellung zu der Folge.", 5) }
 ];

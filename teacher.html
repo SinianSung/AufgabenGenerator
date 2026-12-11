@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aufgaben-Generator (ganze Klasse)</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
   <script defer src="markdown.js"></script>
@@ -18,18 +19,27 @@
   <script defer src="semester7.js"></script>
   <script defer src="semester8.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="student-names.js"></script>
   <script defer src="teacher.js"></script>
+  <script defer src="print-footer.js"></script>
 </head>
 
 <body>
+  <nav class="site-nav" aria-label="Hauptnavigation">
+    <a class="site-nav-brand" href="index.html">AufgabenGenerator</a>
+    <div class="site-nav-links">
+      <a href="index.html">Start</a>
+      <a href="generator.html">Individuell</a>
+      <a href="teacher.html" aria-current="page">Ganze Klasse</a>
+      <a href="groups.html">Gruppen</a>
+    </div>
+  </nav>
   <main class="page">
     <header class="teacher-header">
       <p class="eyebrow">Mathematik · AufgabenGenerator</p>
       <h1>Aufgaben-Generator (ganze Klasse)</h1>
       <p class="intro">Erstellen Sie klassenweise für jeden Schüler einen individuellen Übungssatz, gefolgt von einem
-        gemeinsamen Antwortteil.
-        <a href="index.html">Zurück zum Aufgaben-Generator (individuell)</a>.
-      </p>
+        gemeinsamen Antwortteil.</p>
     </header>
 
     <section class="controls teacher-controls" aria-label="Einstellungen für die Aufgabenblätter">
@@ -56,13 +66,23 @@
           <input id="self-assessment" type="checkbox">
           <label for="self-assessment">Selbsteinschätzung hinzufügen</label>
         </div>
-        <button id="teacher-pdf-button" type="button">PDF erstellen</button>
+        <button id="teacher-generate-button" type="button">Aufgaben generieren</button>
+        <button id="teacher-pdf-button" type="button" disabled>PDF erstellen</button>
         <div class="student-names-control">
           <label for="student-names">Namen der Schüler (durch Kommas getrennt)</label>
           <textarea id="student-names" rows="4" placeholder="Alex, Sam, Taylor" required></textarea>
+          <details class="group-names-foldout">
+            <summary>Gruppennamen statt Schülernamen verwenden</summary>
+            <div class="group-names-control">
+              <label for="group-count">Anzahl Gruppen</label>
+              <input id="group-count" type="number" min="1" max="13" step="1" value="4">
+              <button id="insert-group-names-button" type="button">Gruppennamen einfügen</button>
+            </div>
+          </details>
         </div>
       </div>
-      <p class="pdf-help">«PDF erstellen» öffnet den Druckdialog des Browsers. Wählen Sie dort «Als PDF speichern».
+      <p class="pdf-help">«Aufgaben generieren» erstellt die Aufgaben zur Kontrolle. «PDF erstellen» druckt genau diese
+        Aufgaben und öffnet den Druckdialog des Browsers. Wählen Sie dort «Als PDF speichern».
         Falls sich in der VS-Code-Vorschau kein Dialog öffnet, öffnen Sie diese Seite in Chrome oder Edge.</p>
       <p id="status" role="status" aria-live="polite"></p>
     </section>
