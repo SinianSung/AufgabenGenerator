@@ -70,6 +70,38 @@ body {
   position: static;
 }
 
+/* Icons in the navigation (theme.js); the page name appears as a tooltip on hover/focus. */
+.site-nav-links a.nav-icon-link {
+  position: relative;
+  padding: 6px 10px;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.nav-icon-link::after {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 30;
+  padding: 4px 9px;
+  border-radius: 6px;
+  color: #fff;
+  background: #202b3c;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  content: attr(data-tooltip);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.12s;
+}
+
+.nav-icon-link:hover::after,
+.nav-icon-link:focus-visible::after {
+  opacity: 1;
+}
+
 /* Smartphone: compact bar, still fixed at the top. First row: name and theme
    selection; second row: the links in one line, swipeable sideways if they do not fit. */
 @media (max-width: 700px) {

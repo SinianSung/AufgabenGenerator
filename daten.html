@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AufgabenGenerator – Daten visualisieren</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+  <script defer src="daten.js"></script>
+  <script defer src="vollbild.js"></script>
+  <style>
+    .data-controls label {
+      margin-bottom: 9px;
+    }
+
+    .data-controls textarea {
+      min-height: 90px;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .data-controls textarea[aria-invalid="true"] {
+      border-color: #c43c35;
+    }
+
+    .data-help {
+      margin: 8px 0 0;
+      color: #526075;
+      font-size: 0.9rem;
+    }
+
+    .data-message {
+      min-height: 1.3em;
+      margin: 6px 0 0;
+      color: #a12e2e;
+    }
+
+    .random-data-button {
+      min-height: 38px;
+      margin-bottom: 16px;
+    }
+
+    /* Darstellung, Klassenbreite, Mittelwert und Standardabweichung auf einer Zeile */
+    .view-options {
+      display: flex;
+      align-items: end;
+      gap: 12px 28px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 14px;
+      border-top: 1px solid #dce4ef;
+    }
+
+    .mode-control {
+      width: 180px;
+    }
+
+    .width-control {
+      width: 240px;
+    }
+
+    .width-control input {
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+    }
+
+    .width-control output {
+      font-weight: 400;
+    }
+
+    .checkbox-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    .data-controls .checkbox-control label {
+      margin: 0;
+      font-weight: 400;
+    }
+
+    [data-theme="dark"] .view-options {
+      border-top-color: #2c3a4e;
+    }
+
+    .data-layout {
+      padding: 20px;
+    }
+
+    .data-scene {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: calc(100vh - 140px);
+      border: 1px solid #dce4ef;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .data-scene .data-mark {
+      cursor: help;
+    }
+
+    .data-scene .data-mark:hover {
+      filter: brightness(1.15);
+    }
+
+    .legend {
+      display: flex;
+      gap: 6px 20px;
+      flex-wrap: wrap;
+      margin: 10px 0 0;
+      padding: 0;
+      color: #526075;
+      font-size: 0.9rem;
+      list-style: none;
+    }
+
+    .legend li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend li[hidden] {
+      display: none;
+    }
+
+    [data-theme="dark"] .data-help,
+    [data-theme="dark"] .legend {
+      color: #a5b3c7;
+    }
+
+    [data-theme="dark"] .data-message {
+      color: #ff8a8a;
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="site-nav" aria-label="Hauptnavigation">
+    <a class="site-nav-brand" href="index.html">AufgabenGenerator</a>
+    <div class="site-nav-links">
+      <a href="index.html">Start</a>
+      <a href="generator.html">Individuell</a>
+      <a href="teacher.html">Ganze Klasse</a>
+      <a href="groups.html">Gruppen</a>
+      <a href="visualisierungen.html">Visualisierungen</a>
+    </div>
+  </nav>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Mathematik · Visualisierungen</p>
+      <h1>Daten visualisieren</h1>
+      <p class="intro">Geben Sie Zahlen ein. Sie erscheinen als Stapelpunkte auf dem Zahlenstrahl, darüber wahlweise als
+        Boxplot oder Histogramm mit derselben Skala. Ausreisser sind rot markiert.</p>
+    </header>
+
+    <section class="controls data-controls" aria-label="Eingabe">
+      <button id="random-data" type="button" class="random-data-button">Zufallsdaten</button>
+      <label for="data-input">Daten (durch Kommas getrennt)</label>
+      <textarea id="data-input" rows="3" spellcheck="false">12, 15, 15, 16, 17, 17, 17, 18, 19, 20, 20, 21, 23, 24, 35</textarea>
+      <p class="data-help">Dezimalzahlen mit Punkt schreiben, z. B. <code>3.5</code>. Strichpunkte oder Leerzeichen als
+        Trennzeichen gehen auch.</p>
+      <p id="data-message" class="data-message" role="status" aria-live="polite"></p>
+      <div class="view-options">
+        <div class="mode-control">
+          <label for="chart-mode">Darstellung</label>
+          <select id="chart-mode">
+            <option value="box">Boxplot</option>
+            <option value="histogram">Histogramm</option>
+          </select>
+        </div>
+        <div id="class-width-control" class="width-control" hidden>
+          <label for="class-width">Klassenbreite: <output id="class-width-value"></output></label>
+          <input id="class-width" type="range" min="0" max="0" step="1" value="0">
+        </div>
+        <div class="checkbox-control">
+          <input id="show-mean" type="checkbox">
+          <label for="show-mean">Mittelwert</label>
+        </div>
+        <div class="checkbox-control">
+          <input id="show-spread" type="checkbox">
+          <label for="show-spread">Standardabweichung</label>
+        </div>
+      </div>
+    </section>
+
+    <section id="data-card" class="output-card data-layout fullscreen-target" aria-label="Darstellung">
+      <div class="fullscreen-bar">
+        <button type="button" data-fullscreen-target="#data-card">Vollbild</button>
+      </div>
+      <svg id="data-scene" class="data-scene fullscreen-fill" role="img"></svg>
+      <ul class="legend" aria-label="Legende">
+        <li><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="#235db5" /></svg> Wert</li>
+        <li id="legend-outlier"><svg width="16" height="16" aria-hidden="true"><path d="M8 1 L15 8 L8 15 L1 8 Z" fill="#c43c35" /></svg>
+          Ausreisser (mehr als 1.5 · IQR ausserhalb der Box)</li>
+        <li id="legend-mean" hidden><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="#6d28d9"
+              stroke-width="2.5" stroke-dasharray="6 4" /></svg> Mittelwert <i>x̄</i></li>
+        <li id="legend-spread" hidden><svg width="22" height="14" aria-hidden="true"><rect x="1" y="1" width="20" height="12"
+              fill="rgb(109 40 217 / 18%)" stroke="#6d28d9" stroke-dasharray="3 3" /></svg> Bereich <i>x̄</i> ± <i>s</i>
+          (Standardabweichung der Stichprobe)</li>
+        <li>Fahren Sie mit der Maus über einen Punkt, eine Säule oder die Box, um den Wert zu sehen.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+
+</html>

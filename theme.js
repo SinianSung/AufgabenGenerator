@@ -31,7 +31,30 @@
   applyTheme(readChoice());
   darkQuery.addEventListener("change", () => applyTheme(readChoice()));
 
+  // Navigation: icons instead of text; the text is shown as a tooltip on hover
+  // (data-tooltip, see styles.css) and stays the accessible name (aria-label).
+  const navIcons = {
+    "index.html": "🏠",
+    "generator.html": "📝",
+    "teacher.html": "👥",
+    "groups.html": "🎲",
+    "visualisierungen.html": "📈"
+  };
+
   document.addEventListener("DOMContentLoaded", () => {
+    for (const link of document.querySelectorAll(".site-nav-links a")) {
+      const icon = navIcons[(link.getAttribute("href") || "").split("/").pop()];
+      if (!icon) continue;
+      const label = link.textContent.trim();
+      link.setAttribute("aria-label", label);
+      link.dataset.tooltip = label;
+      link.classList.add("nav-icon-link");
+      const iconSpan = document.createElement("span");
+      iconSpan.setAttribute("aria-hidden", "true");
+      iconSpan.textContent = icon;
+      link.replaceChildren(iconSpan);
+    }
+
     const menu = document.createElement("div");
     menu.className = "theme-menu";
     const label = document.createElement("label");

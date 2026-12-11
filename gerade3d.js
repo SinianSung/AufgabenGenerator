@@ -44,16 +44,16 @@ function renderLine3dScene(svg, scene) {
   const at = (t) => p.map((value, index) => value + t * v[index]);
   const vLength = Math.hypot(...v);
 
-  // Spurpunkte; sehr weit entfernte werden nur in der Rechnung genannt, nicht gezeichnet.
+  // Spurpunkte; sehr weit entfernte werden nicht gezeichnet (die Darstellung würde winzig).
   const traces = scene.showTraces
     ? line3dTracePoints(p, v).filter((trace) => trace.point && trace.point.every((value) => Math.abs(value) <= 20))
     : [];
 
   // Gezeichneter Abschnitt der Geraden: über Stützpunkt, Spitze des Richtungsvektors und Spurpunkte hinaus.
   const ts = [0, 1, ...traces.map((trace) => trace.t)];
-  const margin = vLength > 0 ? 1.5 / vLength : 0;
-  const tStart = Math.min(...ts) - margin;
-  const tEnd = Math.max(...ts) + margin;
+  const tMargin = vLength > 0 ? 1.5 / vLength : 0; // 1.5 Längeneinheiten über die Punkte hinaus
+  const tStart = Math.min(...ts) - tMargin;
+  const tEnd = Math.max(...ts) + tMargin;
   const lineStart = at(tStart);
   const lineEnd = at(tEnd);
 
@@ -65,14 +65,44 @@ function renderLine3dScene(svg, scene) {
   });
   const axisMax = [0, 1, 2].map((index) => Math.max(2, Math.ceil(Math.max(...coordinates.map((point) => point[index]))) + 1));
 
-  // Massstab aus der umgebenden Kugel: bleibt beim Drehen konstant.
-  const middle = [0, 1, 2].map((index) => (axisMin[index] + axisMax[index]) / 2);
-  const radius = Math.hypot(...[0, 1, 2].map((index) => (axisMax[index] - axisMin[index]) / 2 + 0.6));
-  const scale = (Math.min(width, height) / 2 - 24) / radius;
-  const [middleX, middleY] = project(middle);
+  // Koordinatenebenen (nur mit Spurpunkten) als Rechtecke über den Achsenbereich
+  const planeCorners = scene.showTraces ? [
+    [[axisMin[0], axisMin[1], 0], [axisMax[0], axisMin[1], 0], [axisMax[0], axisMax[1], 0], [axisMin[0], axisMax[1], 0]],
+    [[axisMin[0], 0, axisMin[2]], [axisMax[0], 0, axisMin[2]], [axisMax[0], 0, axisMax[2]], [axisMin[0], 0, axisMax[2]]],
+    [[0, axisMin[1], axisMin[2]], [0, axisMax[1], axisMin[2]], [0, axisMax[1], axisMax[2]], [0, axisMin[1], axisMax[2]]]
+  ] : [];
+
+  // Massstab: Alles Gezeichnete (Achsen bis zur Beschriftung, Gerade, Punkte, Ebenen) passt in
+  // jeder Drehung ins Bild. Dazu wird ein Raster von Blickwinkeln geprüft. Der Massstab hängt nicht
+  // von der aktuellen Ansicht ab und bleibt beim Drehen fest; Drehpunkt ist die Mitte der Szene.
+  const axisEnds = scene.showAxes
+    ? [0, 1, 2].flatMap((axis) => [axisMin[axis], axisMax[axis] + 1.1].map((t) => [0, 1, 2].map((index) => (index === axis ? t : 0))))
+    : [];
+  const keyPoints = [...coordinates, ...axisEnds, ...planeCorners.flat()];
+  const center3d = [0, 1, 2].map((index) => {
+    const values = keyPoints.map((point) => point[index]);
+    return (Math.min(...values) + Math.max(...values)) / 2;
+  });
+  const labelMargin = 28; // Platz für Beschriftungen am Rand (in Pixeln)
+  let scale = Infinity;
+  for (let azimuth = 0; azimuth < 360; azimuth += 15) {
+    for (const elevation of [-89, -75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75, 89]) {
+      const { project: sample } = vector3dProjection({ mode: "rotate", azimuth, elevation });
+      const [cx, cy] = sample(center3d);
+      let halfX = 1e-6;
+      let halfY = 1e-6;
+      for (const point of keyPoints) {
+        const [x, y] = sample(point);
+        halfX = Math.max(halfX, Math.abs(x - cx));
+        halfY = Math.max(halfY, Math.abs(y - cy));
+      }
+      scale = Math.min(scale, (width / 2 - labelMargin) / halfX, (height / 2 - labelMargin) / halfY);
+    }
+  }
+  const [centerX, centerY] = project(center3d);
   const toScreen = (point) => {
     const [x, y] = project(point);
-    return [width / 2 + scale * (x - middleX), height / 2 - scale * (y - middleY)];
+    return [width / 2 + scale * (x - centerX), height / 2 - scale * (y - centerY)];
   };
 
   const add = (name, attributes, parent = svg) => {
@@ -136,18 +166,11 @@ function renderLine3dScene(svg, scene) {
   };
 
   // Koordinatenebenen (nur mit Spurpunkten), sehr hell
-  if (scene.showTraces) {
-    const planeCorners = {
-      xy: [[axisMin[0], axisMin[1], 0], [axisMax[0], axisMin[1], 0], [axisMax[0], axisMax[1], 0], [axisMin[0], axisMax[1], 0]],
-      xz: [[axisMin[0], 0, axisMin[2]], [axisMax[0], 0, axisMin[2]], [axisMax[0], 0, axisMax[2]], [axisMin[0], 0, axisMax[2]]],
-      yz: [[0, axisMin[1], axisMin[2]], [0, axisMax[1], axisMin[2]], [0, axisMax[1], axisMax[2]], [0, axisMin[1], axisMax[2]]]
-    };
-    for (const corners of Object.values(planeCorners)) {
-      add("polygon", {
-        points: corners.map((corner) => toScreen(corner).join(",")).join(" "),
-        fill: "rgb(109 40 217 / 5%)", stroke: "rgb(109 40 217 / 25%)", "stroke-width": 1
-      }, planeLayer);
-    }
+  for (const corners of planeCorners) {
+    add("polygon", {
+      points: corners.map((corner) => toScreen(corner).join(",")).join(" "),
+      fill: "rgb(109 40 217 / 5%)", stroke: "rgb(109 40 217 / 25%)", "stroke-width": 1
+    }, planeLayer);
   }
 
   // Koordinatenachsen mit Pfeilspitze, Einheitsstrichen und Beschriftung
@@ -209,30 +232,6 @@ function renderLine3dScene(svg, scene) {
   }
 }
 
-// Gleichung und Spurpunkte als Markdown/LaTeX
-function line3dInfoMarkdown(p, v, showTraces) {
-  const format = vector3dFormatNumber;
-  const column = (vector) => `\\begin{pmatrix} ${vector.map(format).join(" \\\\ ")} \\end{pmatrix}`;
-  const lines = [`$g:\\ \\vec{r} = ${column(p)} + t \\cdot ${column(v)}$`];
-  if (Math.hypot(...v) < 1e-12) {
-    lines.push("Der Richtungsvektor darf nicht der Nullvektor sein.");
-    return lines.join("\n\n");
-  }
-  if (showTraces) {
-    for (const trace of line3dTracePoints(p, v)) {
-      const name = trace.name.replace("_", "_{") + "}";
-      if (trace.point) {
-        lines.push(`$${name} = (${trace.point.map(format).join(",\\ ")})$ für $t = ${format(trace.t)}$ (${trace.label})`);
-      } else if (trace.inPlane) {
-        lines.push(`$${name}$: Die Gerade liegt in der ${trace.label}.`);
-      } else {
-        lines.push(`$${name}$: keiner, die Gerade ist parallel zur ${trace.label}.`);
-      }
-    }
-  }
-  return lines.join("\n\n");
-}
-
 // Bedienung der Seite gerade3d.html
 document.addEventListener("DOMContentLoaded", () => {
   const svg = document.getElementById("line-scene");
@@ -241,7 +240,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const directionInputs = ["x", "y", "z"].map((axis) => document.getElementById(`v-${axis}`));
   const axesCheckbox = document.getElementById("show-axes");
   const tracesCheckbox = document.getElementById("show-traces");
-  const info = document.getElementById("line-info");
   const defaultView = { mode: "rotate", azimuth: 30, elevation: 20 };
   const view = { ...defaultView };
 
@@ -254,7 +252,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const p = read(pointInputs);
     const v = read(directionInputs);
     renderLine3dScene(svg, { p, v, view, showAxes: axesCheckbox.checked, showTraces: tracesCheckbox.checked });
-    renderMarkdown(info, line3dInfoMarkdown(p, v, tracesCheckbox.checked));
   };
 
   [...pointInputs, ...directionInputs].forEach((input) => input.addEventListener("input", draw));
