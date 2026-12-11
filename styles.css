@@ -70,6 +70,63 @@ body {
   position: static;
 }
 
+/* Smartphone: compact bar, still fixed at the top. First row: name and theme
+   selection; second row: the links in one line, swipeable sideways if they do not fit. */
+@media (max-width: 700px) {
+  .site-nav {
+    gap: 4px 12px;
+    padding: 6px 12px;
+  }
+
+  .site-nav-brand {
+    flex: 1;
+    order: 1;
+    font-size: 0.95rem;
+  }
+
+  .site-nav .theme-menu {
+    order: 2;
+  }
+
+  /* Hidden visually only, so the select keeps its name for screen readers. */
+  .site-nav .theme-menu label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .site-nav .theme-menu select {
+    min-height: 30px;
+    font-size: 0.85rem;
+  }
+
+  .site-nav-links {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    gap: 2px;
+    margin: 0 -12px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .site-nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .site-nav-links a {
+    flex: none;
+    padding: 5px 9px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+}
+
 header {
   margin-bottom: 30px;
 }
