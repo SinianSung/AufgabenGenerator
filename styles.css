@@ -129,6 +129,7 @@ h1 {
 
 select,
 button,
+input[type="text"],
 input[type="number"] {
   min-height: 44px;
   border: 1px solid #c8d3e2;
@@ -181,6 +182,7 @@ select {
   background: #fff;
 }
 
+input[type="text"],
 input[type="number"] {
   width: 100%;
   padding: 0 12px;
@@ -399,6 +401,7 @@ textarea {
 
 button:focus-visible,
 select:focus-visible,
+input[type="text"]:focus-visible,
 input[type="number"]:focus-visible {
   outline: 3px solid #9fc2f6;
   outline-offset: 2px;
@@ -563,6 +566,15 @@ input[type="number"]:focus-visible {
 .box-vector-figure {
   max-width: 520px;
   margin: 16px auto;
+}
+
+.sequence-figure {
+  max-width: 440px;
+  margin: 12px auto 16px;
+}
+
+.sequence-figure .coordinate-plane {
+  margin: 0 auto 6px;
 }
 
 .box-vector-figure .coordinate-plane {
@@ -739,6 +751,7 @@ pre {
   }
 
   [data-theme="dark"] select,
+  [data-theme="dark"] input[type="text"],
   [data-theme="dark"] input[type="number"],
   [data-theme="dark"] textarea {
     border-color: #3a4a60;
@@ -761,6 +774,7 @@ pre {
 
   [data-theme="dark"] button:focus-visible,
   [data-theme="dark"] select:focus-visible,
+  [data-theme="dark"] input[type="text"]:focus-visible,
   [data-theme="dark"] input[type="number"]:focus-visible {
     outline-color: #4d82d6;
   }

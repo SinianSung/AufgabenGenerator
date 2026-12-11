@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AufgabenGenerator – Folgen visualisieren</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+  <script defer src="markdown.js"></script>
+  <script defer src="folgen.js"></script>
+  <style>
+    .sequence-controls .formula-control {
+      flex: 1 1 320px;
+    }
+
+    .formula-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .formula-input-row span {
+      font-style: italic;
+      font-size: 1.1rem;
+      white-space: nowrap;
+    }
+
+    .formula-input-row input {
+      flex: 1;
+      font-size: 1.1rem;
+    }
+
+    .sequence-controls input[aria-invalid="true"] {
+      border-color: #c43c35;
+      outline-color: #c43c35;
+    }
+
+    .sequence-controls .parameter-control {
+      width: 90px;
+      flex: none;
+    }
+
+    .sequence-controls .parameter-control label {
+      font-style: italic;
+    }
+
+    .sequence-controls .limit-control {
+      width: 170px;
+      flex: none;
+    }
+
+    .formula-help {
+      margin: 10px 0 0;
+      color: #526075;
+      font-size: 0.9rem;
+    }
+
+    .formula-help code {
+      white-space: nowrap;
+    }
+
+    .example-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 14px;
+    }
+
+    .example-row button {
+      padding: 4px 10px;
+      font-size: 0.95rem;
+    }
+
+    .sequence-message {
+      margin: 0 0 12px;
+      color: #9a3412;
+      font-weight: 600;
+    }
+
+    .sequence-formula-display {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+    }
+
+    .sequence-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .sequence-layout .sequence-figure {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .sequence-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .sequence-table th,
+    .sequence-table td {
+      padding: 4px 10px;
+      border-bottom: 1px solid #dce4ef;
+      text-align: center;
+    }
+
+    .sequence-table td:last-child {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    @media (max-width: 760px) {
+      .sequence-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="site-nav" aria-label="Hauptnavigation">
+    <a class="site-nav-brand" href="index.html">AufgabenGenerator</a>
+    <div class="site-nav-links">
+      <a href="index.html">Start</a>
+      <a href="generator.html">Individuell</a>
+      <a href="teacher.html">Ganze Klasse</a>
+      <a href="groups.html">Gruppen</a>
+      <a href="visualisierungen.html">Visualisierungen</a>
+    </div>
+  </nav>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Mathematik · Visualisierungen</p>
+      <h1>Folgen visualisieren</h1>
+      <p class="intro">Geben Sie eine explizite Formel für <i>a<sub>n</sub></i> ein. Die ersten zwölf Glieder erscheinen
+        als Tabelle, als Punkte im Koordinatensystem und auf der Zahlengeraden.</p>
+    </header>
+
+    <section class="controls sequence-controls" aria-label="Formel und Parameter">
+      <div class="control-row">
+        <div class="formula-control">
+          <label for="sequence-formula">Explizite Formel</label>
+          <div class="formula-input-row">
+            <span>a<sub>n</sub> =</span>
+            <input id="sequence-formula" type="text" value="a + b/n" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <div class="parameter-control">
+          <label for="parameter-a">a</label>
+          <input id="parameter-a" type="number" step="0.5" value="4">
+        </div>
+        <div class="parameter-control">
+          <label for="parameter-b">b</label>
+          <input id="parameter-b" type="number" step="0.5" value="-1">
+        </div>
+        <div class="parameter-control">
+          <label for="parameter-c">c</label>
+          <input id="parameter-c" type="number" step="0.5" value="1">
+        </div>
+        <div class="limit-control">
+          <label for="sequence-limit">Grenzwert (optional)</label>
+          <input id="sequence-limit" type="text" value="a" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <p class="formula-help">
+        Erlaubt: <code>n</code>, die Parameter <code>a</code>, <code>b</code>, <code>c</code>, Zahlen (auch <code>0,5</code>),
+        <code>+ - * / ^</code>, Klammern, <code>sqrt(…)</code>, <code>sin(…)</code>, <code>cos(…)</code>, <code>ln(…)</code>,
+        <code>|…|</code>, <code>n!</code>, <code>pi</code>, <code>e</code>.
+        Das Malzeichen kann fehlen: <code>2n</code>, <code>n(n+1)</code>. Achtung: <code>1/2n</code> ist ½·n, für
+        <span style="white-space: nowrap">1 / (2n)</span> braucht es Klammern. Der Grenzwert wird als gestrichelte Linie
+        eingezeichnet.
+      </p>
+      <div class="example-row" aria-label="Beispiele">
+        <span>Beispiele:</span>
+        <button type="button" data-example="2n/5">2n/5</button>
+        <button type="button" data-example="(-1)^n">(-1)^n</button>
+        <button type="button" data-example="(1/2)^n" data-limit="0">(1/2)^n</button>
+        <button type="button" data-example="1 + (-1)^n/n" data-limit="1">1 + (-1)^n/n</button>
+        <button type="button" data-example="(1+1/n)^n" data-limit="e">(1+1/n)^n</button>
+      </div>
+    </section>
+
+    <section class="output-card" aria-label="Glieder der Folge">
+      <div>
+        <p id="sequence-message" class="sequence-message" role="status" hidden></p>
+        <div id="sequence-formula-display" class="sequence-formula-display"></div>
+        <div class="sequence-layout">
+          <div id="sequence-graph"></div>
+          <table id="sequence-table" class="sequence-table">
+            <thead>
+              <tr>
+                <th scope="col"><i>n</i></th>
+                <th scope="col"><i>a<sub>n</sub></i></th>
+                <th scope="col">Dezimal</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+
+</html>

@@ -542,7 +542,7 @@ function vector3dSolutionMarkdown(start, ends) {
   return lines.join("\n\n");
 }
 
-// Bedienung der Testseite vektor3d-test.html (auf anderen Seiten wird nur renderVector3dScene verwendet)
+// Bedienung der Seite vektor3d.html (auf anderen Seiten wird nur renderVector3dScene verwendet)
 document.addEventListener("DOMContentLoaded", () => {
   const svg = document.getElementById("vector-scene");
   if (!svg) return;
@@ -610,7 +610,8 @@ document.addEventListener("DOMContentLoaded", () => {
       showAxes: axesCheckbox.checked,
       dashHidden: hiddenCheckbox.checked
     });
-    renderMarkdown(solution, vector3dSolutionMarkdown(start, ends));
+    // Optional: Rechnung neben der Szene (nur wenn die Seite ein Feld dafür hat)
+    if (solution) renderMarkdown(solution, vector3dSolutionMarkdown(start, ends));
   };
 
   for (const control of pointControls) {

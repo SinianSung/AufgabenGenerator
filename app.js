@@ -155,12 +155,23 @@ for (const semester of semesters) {
   }
 }
 
-// Exercises of a semester (optionally one topic), in curriculum topic order, then by label.
+// Exercises of a semester (optionally one topic), in curriculum topic order, then in the
+// order of aufgaben-reihenfolge.js; exercises not listed there follow by label.
 function semesterExercisesInOrder(semester, selectedTopic = "") {
   const topicIndex = (exercise) => semester.topics.indexOf(exercise.topic || "Sonstige");
+  const manualOrder = typeof exerciseOrder === "object" && exerciseOrder ? exerciseOrder : {};
+  const orderIndex = (exercise) => {
+    const position = (manualOrder[exercise.topic || "Sonstige"] || []).indexOf(exercise.id);
+    return position === -1 ? Infinity : position;
+  };
+  const byOrder = (a, b) => {
+    const [first, second] = [orderIndex(a), orderIndex(b)];
+    if (first === second) return 0;
+    return first < second ? -1 : 1;
+  };
   return semester.exercises
     .filter((exercise) => !selectedTopic || (exercise.topic || "Sonstige") === selectedTopic)
-    .sort((a, b) => topicIndex(a) - topicIndex(b) || a.label.localeCompare(b.label, "de", { numeric: true }));
+    .sort((a, b) => topicIndex(a) - topicIndex(b) || byOrder(a, b) || a.label.localeCompare(b.label, "de", { numeric: true }));
 }
 
 const semesterSelector = document.querySelector("#semester-select");

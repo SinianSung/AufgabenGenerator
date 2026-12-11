@@ -471,6 +471,322 @@ function generateSemester5SequenceRepresentation() {
   return [exercise, result];
 }
 
+// One sequence of the given type: formula, the first ten terms as fractions [numerator, denominator],
+// the limit (null if there is none) and a description of the behaviour for large n.
+function semester5SequenceOfType(type) {
+  const ns = Array.from({ length: 10 }, (_, index) => index + 1);
+  const fraction = semester5SignedFraction;
+
+  if (type === "linear") {
+    const q = pick([2, 3, 4, 5]);
+    const p = pick([1, 2, 3].filter((value) => gcd(value, q) === 1));
+    const sign = pick([1, 1, -1]);
+    return {
+      formula: `${sign < 0 ? "-" : ""}\\frac{${p === 1 ? "" : p}n}{${q}}`,
+      terms: ns.map((n) => [sign * p * n, q]),
+      limit: null,
+      behaviour: sign > 0
+        ? `Die Glieder werden jeweils um $${fraction(p, q)}$ grösser und wachsen über alle Grenzen. Die Folge hat keinen Grenzwert (divergent).`
+        : `Die Glieder werden jeweils um $${fraction(p, q)}$ kleiner und fallen unter alle Grenzen. Die Folge hat keinen Grenzwert (divergent).`
+    };
+  }
+  if (type === "reciprocal") {
+    const c = pick([1, 2, 3, 4, 6]);
+    const k = randomInt(0, 4);
+    return {
+      formula: `\\frac{${c}}{n${k === 0 ? "" : `+${k}`}}`,
+      terms: ns.map((n) => [c, n + k]),
+      limit: 0,
+      behaviour: "Die Glieder werden immer kleiner und nähern sich $0$ an, ohne $0$ zu erreichen. Die Folge ist konvergent mit dem Grenzwert $0$."
+    };
+  }
+  if (type === "alternating") {
+    const c = pick([1, 1, 2, 3]);
+    const d = pick([0, 0, 1, 2, -1]);
+    const low = d - c;
+    const high = d + c;
+    return {
+      formula: `${d === 0 ? "" : `${d}+`}${c === 1 ? "" : `${c}\\cdot `}(-1)^n`,
+      terms: ns.map((n) => [d + c * (-1) ** n, 1]),
+      limit: null,
+      behaviour: `Die Glieder springen abwechselnd zwischen $${low}$ (ungerades $n$) und $${high}$ (gerades $n$) hin und her und nähern sich keinem Wert an. Die Folge hat keinen Grenzwert (divergent).`
+    };
+  }
+  if (type === "geometric") {
+    const [p, q] = pick([[1, 2], [1, 3], [2, 3], [1, 4]]);
+    const sign = pick([1, 1, -1]);
+    const base = `${sign < 0 ? "-" : ""}\\frac{${p}}{${q}}`;
+    return {
+      formula: `\\left(${base}\\right)^n`,
+      terms: ns.map((n) => [(sign * p) ** n, q ** n]),
+      limit: 0,
+      behaviour: sign > 0
+        ? `Jedes Glied ist das $\\frac{${p}}{${q}}$-Fache des vorherigen. Die Glieder werden immer kleiner und nähern sich $0$ an. Die Folge ist konvergent mit dem Grenzwert $0$.`
+        : `Jedes Glied ist das $\\left(${base}\\right)$-Fache des vorherigen: Das Vorzeichen wechselt jedes Mal, der Betrag wird immer kleiner. Die Glieder pendeln um $0$ und nähern sich $0$ an. Die Folge ist konvergent mit dem Grenzwert $0$.`
+    };
+  }
+  if (type === "approach") {
+    const c = randomInt(1, 5);
+    const k = pick([1, 1, 2, 3]);
+    const sign = pick([1, -1]);
+    return {
+      formula: `${c}${sign < 0 ? "-" : "+"}\\frac{${k}}{n}`,
+      terms: ns.map((n) => [c * n + sign * k, n]),
+      limit: c,
+      behaviour: sign < 0
+        ? `Der Bruch $\\frac{${k}}{n}$ wird immer kleiner. Die Glieder wachsen deshalb, bleiben aber immer kleiner als $${c}$ und nähern sich $${c}$ an. Die Folge ist konvergent mit dem Grenzwert $${c}$.`
+        : `Der Bruch $\\frac{${k}}{n}$ wird immer kleiner. Die Glieder werden deshalb kleiner, bleiben aber immer grösser als $${c}$ und nähern sich $${c}$ an. Die Folge ist konvergent mit dem Grenzwert $${c}$.`
+    };
+  }
+  if (type === "rational") {
+    const p = randomInt(1, 3);
+    const s = randomInt(1, 3);
+    return {
+      formula: `\\frac{${p === 1 ? "" : p}n}{n+${s}}`,
+      terms: ns.map((n) => [p * n, n + s]),
+      limit: p,
+      behaviour: `Für grosse $n$ fällt die $${s}$ im Nenner kaum mehr ins Gewicht, der Bruch ist dann fast $\\frac{${p === 1 ? "" : p}n}{n}=${p}$. Die Glieder wachsen, bleiben aber immer kleiner als $${p}$. Die Folge ist konvergent mit dem Grenzwert $${p}$.`
+    };
+  }
+  // "alternating_zero": sign changes, absolute value c/n tends to 0.
+  const c = pick([1, 1, 2, 3]);
+  return {
+    formula: `\\frac{${c === 1 ? "" : `${c}\\cdot `}(-1)^n}{n}`,
+    terms: ns.map((n) => [c * (-1) ** n, n]),
+    limit: 0,
+    behaviour: `Das Vorzeichen wechselt bei jedem Glied, der Betrag $\\frac{${c}}{n}$ wird immer kleiner. Die Glieder pendeln um $0$ und nähern sich $0$ an. Die Folge ist konvergent mit dem Grenzwert $0$.`
+  };
+}
+
+// Five sequences (two divergent, three convergent): first ten terms, graphs, behaviour for large n.
+function generateSemester5SequenceTerms() {
+  const types = ["linear", "alternating", ...semester5Choose(["reciprocal", "geometric", "approach", "rational", "alternating_zero"], 3)];
+  shuffle(types);
+  const sequences = types.map(semester5SequenceOfType);
+
+  const questions = sequences.map(({ formula }, index) => `${multiQuestionLabels[index]}) $\\displaystyle a_n=${formula}$`);
+  const exercise = [
+    "Berechnen Sie die ersten zehn Glieder der Zahlenfolge und stellen Sie die Folge sowohl im Koordinatensystem als auch auf der Zahlengeraden grafisch dar.",
+    "",
+    questions.join("\n"),
+    "",
+    "Beschreiben Sie das Verhalten der Folge für grosse Werte von $n$."
+  ].join("\n");
+
+  const solutions = sequences.map(({ formula, terms, limit, behaviour }, index) => {
+    const header = `| $n$ | ${terms.map((_, termIndex) => termIndex + 1).join(" | ")} |`;
+    const separator = `|---|${terms.map(() => ":---:").join("|")}|`;
+    const values = `| $a_n$ | ${terms.map(([numerator, denominator]) => `$\\displaystyle ${semester5SignedFraction(numerator, denominator)}$`).join(" | ")} |`;
+    const graphValues = terms.map(([numerator, denominator]) => Number((numerator / denominator).toPrecision(8))).join(",");
+    return [
+      `${multiQuestionLabels[index]}) $\\displaystyle a_n=${formula}$`,
+      header,
+      separator,
+      values,
+      `{{sequence-graph:${graphValues};${limit === null ? "" : limit}}}`,
+      behaviour
+    ].join("\n");
+  });
+  return [exercise, solutions.join("\n\n")];
+}
+
+// One recursively defined sequence: start value, recursion, the first ten terms,
+// an explicit formula and a short reason why it fits.
+function semester5RecursiveSequenceOfType(type) {
+  const firstTen = (first, next) => {
+    const terms = [first];
+    for (let n = 2; n <= 10; n += 1) terms.push(next(terms[terms.length - 1], n));
+    return terms;
+  };
+
+  if (type === "arithmetic") {
+    const first = randomInt(-5, 10);
+    const d = randomNonzero(-5, 6);
+    return {
+      first,
+      recursion: pick([`a_{n-1}${semester5SignedTerm(d)}`, `${d}+a_{n-1}`]),
+      terms: firstTen(first, (previous) => previous + d),
+      explicit: semester5LinearInN(d, first - d),
+      reason: `Die Differenz zweier aufeinanderfolgender Glieder ist immer $${d}$ (arithmetische Folge): $a_n=a_1+(n-1)\\cdot d=${first}+(n-1)\\cdot ${d < 0 ? `(${d})` : d}$.`
+    };
+  }
+  if (type === "geometric") {
+    const first = randomNonzero(-3, 4);
+    const q = pick([2, 3, -2]);
+    const factor = first === 1 ? "" : first === -1 ? "-" : `${first}\\cdot `;
+    return {
+      first,
+      recursion: `${q}\\cdot a_{n-1}`,
+      terms: firstTen(first, (previous) => q * previous),
+      explicit: `${factor}${q < 0 ? `(${q})` : q}^{n-1}`,
+      reason: `Der Quotient zweier aufeinanderfolgender Glieder ist immer $${q}$ (geometrische Folge): $a_n=a_1\\cdot q^{n-1}$.`
+    };
+  }
+  if (type === "quadratic") {
+    // a_n = a_{n-1} + 2n + b  =>  a_n = a_1 + (n(n+1) - 2) + b(n-1) = n^2 + (1+b)n + (a_1-2-b)
+    const first = randomInt(-3, 5);
+    const b = randomInt(-2, 2);
+    return {
+      first,
+      recursion: `a_{n-1}+${b === 0 ? "2\\cdot n" : `2\\cdot n${semester5SignedTerm(b)}`}`,
+      terms: firstTen(first, (previous, n) => previous + 2 * n + b),
+      explicit: formatPolynomial([1, 1 + b, first - 2 - b], "n"),
+      reason: "Die Differenzen der Glieder wachsen jedes Mal um $2$, also ist $a_n$ ein quadratischer Term in $n$ der Form $n^2+p\\cdot n+q$; $p$ und $q$ ergeben sich aus $a_1$ und $a_2$."
+    };
+  }
+  // "triangular": a_n = a_{n-1} + n  =>  a_n = (a_1 - 1) + (1 + 2 + ... + n) = n(n+1)/2 + (a_1 - 1)
+  const first = randomInt(0, 4);
+  const shift = first - 1;
+  return {
+    first,
+    recursion: "a_{n-1}+n",
+    terms: firstTen(first, (previous, n) => previous + n),
+    explicit: `\\frac{n\\cdot(n+1)}{2}${shift === 0 ? "" : semester5SignedTerm(shift)}`,
+    reason: `Es wird nacheinander $2, 3, 4, \\ldots, n$ addiert: $a_n=${first}+(2+3+\\ldots+n)=${shift === 0 ? "" : `${shift}+`}(1+2+\\ldots+n)$, und $1+2+\\ldots+n=\\frac{n\\cdot(n+1)}{2}$.`
+  };
+}
+
+// Three recursive sequences: first ten terms and an explicit formula.
+function generateSemester5RecursiveSequenceTerms() {
+  const types = semester5Choose(["arithmetic", "geometric", "quadratic", "triangular"], 3);
+  const sequences = types.map(semester5RecursiveSequenceOfType);
+  const definition = ({ first, recursion }) => `$a_1=${first};\\ a_n=${recursion}$`;
+
+  const exercise = [
+    "Berechnen Sie die ersten zehn Glieder der rekursiv dargestellten Zahlenfolge $(a_n)$. Geben Sie eine explizite Darstellung der Folge an.",
+    "",
+    sequences.map((sequence, index) => `${multiQuestionLabels[index]}) ${definition(sequence)}`).join("\n")
+  ].join("\n");
+
+  const solutions = sequences.map((sequence, index) => [
+    `${multiQuestionLabels[index]}) ${definition(sequence)}`,
+    `| $n$ | ${sequence.terms.map((_, termIndex) => termIndex + 1).join(" | ")} |`,
+    `|---|${sequence.terms.map(() => ":---:").join("|")}|`,
+    `| $a_n$ | ${sequence.terms.map((term) => `$${term}$`).join(" | ")} |`,
+    `explizit: $a_n=${sequence.explicit}$`,
+    sequence.reason
+  ].join("\n"));
+  return [exercise, solutions.join("\n\n")];
+}
+
+// One sequence for the question "monotone? bounded?": formula, monotonicity and boundedness with reasons.
+function semester5MonotonicSequenceOfType(type) {
+  const fraction = semester5SignedFraction;
+  if (type === "reciprocal_shift") {
+    const c = randomInt(0, 3);
+    const k = randomInt(1, 4);
+    const increasing = pick([true, false]);
+    const term = `\\frac{${k}}{n}`;
+    return {
+      formula: increasing ? `${c === 0 ? "" : c}-${term}` : `${c === 0 ? "" : `${c}+`}${term}`,
+      monotony: `streng monoton ${increasing ? "steigend" : "fallend"}, da $${term}$ mit wachsendem $n$ immer kleiner wird.`,
+      bounds: increasing
+        ? `beschränkt: $${c - k}\\le a_n<${c}$ (untere Schranke $a_1=${c - k}$, obere Schranke $${c}$).`
+        : `beschränkt: $${c}<a_n\\le ${c + k}$ (untere Schranke $${c}$, obere Schranke $a_1=${c + k}$).`
+    };
+  }
+  if (type === "geometric") {
+    const [p, q] = pick([[1, 2], [3, 4], [2, 3], [1, 3], [3, 2], [4, 3], [5, 4]]);
+    const base = fraction(p, q);
+    return p < q
+      ? {
+        formula: `\\left(${base}\\right)^n`,
+        monotony: `streng monoton fallend, da jedes Glied das $${base}$-Fache des vorherigen ist und $${base}<1$.`,
+        bounds: `beschränkt: $0<a_n\\le ${base}$ (alle Glieder sind positiv, $a_1=${base}$ ist das grösste).`
+      }
+      : {
+        formula: `\\left(${base}\\right)^n`,
+        monotony: `streng monoton steigend, da jedes Glied das $${base}$-Fache des vorherigen ist und $${base}>1$.`,
+        bounds: `nach unten beschränkt durch $a_1=${base}$, nach oben nicht beschränkt (die Glieder wachsen über alle Grenzen).`
+      };
+  }
+  if (type === "alternating") {
+    const c = randomInt(1, 3);
+    return {
+      formula: `${c === 1 ? "" : `${c}\\cdot `}(-1)^n`,
+      monotony: `nicht monoton, die Glieder springen zwischen $${-c}$ und $${c}$ hin und her.`,
+      bounds: `beschränkt: $${-c}\\le a_n\\le ${c}$.`
+    };
+  }
+  if (type === "alternating_fraction") {
+    const c = randomInt(0, 2);
+    const k = randomInt(1, 2);
+    return {
+      formula: `${c === 0 ? "" : `${c}+`}\\frac{${k === 1 ? "" : `${k}\\cdot `}(-1)^n}{n}`,
+      monotony: `nicht monoton: $a_1=${c - k}$, $a_2=${fraction(2 * c + k, 2)}$, $a_3=${fraction(3 * c - k, 3)}$, … die Glieder liegen abwechselnd unter und über $${c}$.`,
+      bounds: `beschränkt: $${c - k}\\le a_n\\le ${fraction(2 * c + k, 2)}$ (kleinstes Glied $a_1$, grösstes Glied $a_2$).`
+    };
+  }
+  if (type === "constant") {
+    const c = randomInt(-3, 5);
+    return {
+      formula: String(c),
+      monotony: "konstant, also monoton steigend und monoton fallend (aber nicht streng monoton).",
+      bounds: `beschränkt: $a_n=${c}$ für alle $n$, also z. B. $${c}\\le a_n\\le ${c}$.`
+    };
+  }
+  if (type === "sine") {
+    return {
+      formula: "\\sin(\\pi\\cdot n)",
+      monotony: "Für jede natürliche Zahl $n$ ist $\\sin(\\pi\\cdot n)=0$: Die Folge ist konstant, also monoton steigend und monoton fallend (aber nicht streng monoton).",
+      bounds: "beschränkt: $a_n=0$ für alle $n$."
+    };
+  }
+  if (type === "hump") {
+    const k = pick([1, 2, 4, 6, 8]);
+    const numerator = k === 1 ? "n" : `${k}n`;
+    return {
+      formula: `\\frac{${numerator}}{n^2+1}`,
+      monotony: `streng monoton fallend: $a_1=${fraction(k, 2)}$, $a_2=${fraction(2 * k, 5)}$, $a_3=${fraction(3 * k, 10)}$, … denn $a_n-a_{n+1}=\\frac{${k === 1 ? "" : k}(n^2+n-1)}{(n^2+1)\\cdot((n+1)^2+1)}>0$.`,
+      bounds: `beschränkt: $0<a_n\\le ${fraction(k, 2)}$ (alle Glieder sind positiv, $a_1$ ist das grösste).`
+    };
+  }
+  if (type === "quadratic_growth") {
+    const m = pick([10, 50, 100]);
+    const k = randomInt(1, 2);
+    return {
+      formula: `\\frac{n^2}{${m}}+${k === 1 ? "" : k}n`,
+      monotony: "streng monoton steigend, da beide Summanden mit wachsendem $n$ grösser werden.",
+      bounds: `nach unten beschränkt durch $a_1=${fraction(1 + k * m, m)}$, nach oben nicht beschränkt.`
+    };
+  }
+  if (type === "inverse_root") {
+    const c = randomInt(1, 3);
+    return {
+      formula: `\\frac{${c}}{\\sqrt{n}}`,
+      monotony: "streng monoton fallend, da der Nenner $\\sqrt{n}$ mit wachsendem $n$ grösser wird.",
+      bounds: `beschränkt: $0<a_n\\le ${c}$ (alle Glieder sind positiv, $a_1=${c}$ ist das grösste).`
+    };
+  }
+  // "rational_increasing": a_n = (1 + c n^2)/(n(n+1)) = c - (cn - 1)/(n(n+1)), a_{n+1} - a_n = (cn - 2)/(n(n+1)(n+2)) > 0 for c >= 3.
+  const c = randomInt(3, 6);
+  return {
+    formula: `\\frac{1+${c}n^2}{n\\cdot(n+1)}`,
+    monotony: `streng monoton steigend: $a_1=${fraction(1 + c, 2)}$, $a_2=${fraction(1 + 4 * c, 6)}$, $a_3=${fraction(1 + 9 * c, 12)}$, … denn $a_{n+1}-a_n=\\frac{${c}n-2}{n\\cdot(n+1)\\cdot(n+2)}>0$.`,
+    bounds: `beschränkt: $${fraction(1 + c, 2)}\\le a_n<${c}$, denn $a_n=${c}-\\frac{${c}n-1}{n\\cdot(n+1)}$ ist immer kleiner als $${c}$.`
+  };
+}
+
+// Five sequences: examine for monotonicity and boundedness.
+function generateSemester5MonotonicBounded() {
+  const types = semester5Choose([
+    "reciprocal_shift", "geometric", "alternating", "alternating_fraction", "constant",
+    "sine", "hump", "quadratic_growth", "inverse_root", "rational_increasing"
+  ], 5);
+  const sequences = types.map(semester5MonotonicSequenceOfType);
+  const exercise = [
+    "Untersuchen Sie die Folge $(a_n)$ auf Monotonie und Beschränktheit.",
+    "",
+    sequences.map(({ formula }, index) => `${multiQuestionLabels[index]}) $\\displaystyle a_n=${formula}$`).join("\n")
+  ].join("\n");
+  const solutions = sequences.map(({ formula, monotony, bounds }, index) => [
+    `${multiQuestionLabels[index]}) $\\displaystyle a_n=${formula}$`,
+    `Monotonie: ${monotony}`,
+    `Beschränktheit: ${bounds}`
+  ].join("\n"));
+  return [exercise, solutions.join("\n\n")];
+}
+
 const semester5Exercises = [
   { id: "zerstauber", topic: "Stereometrie", label: "Tröpfchen im Zerstäuber", generate: generateSemester5Atomizer },
   { id: "gartenweg", topic: "Stereometrie", label: "Kies für einen Gartenweg", generate: generateSemester5GardenPath },
@@ -488,5 +804,8 @@ const semester5Exercises = [
   { id: "read_exponential", topic: "Exponential- und Logarithmenfunktionen", label: "Exponentialfunktion ablesen", generate: generateSemester5ReadExponential },
   { id: "read_logarithm", topic: "Exponential- und Logarithmenfunktionen", label: "Logarithmusfunktion ablesen", generate: generateSemester5ReadLogarithm },
   { id: "temperaturverlauf", topic: "Exponential- und Logarithmenfunktionen", label: "Erwärmen und Abkühlen (Temperaturverlauf)", generate: generateSemester5NewtonTemperature },
+  { id: "folgen_glieder_grafisch", topic: "Folgen und Reihen", label: "Glieder berechnen, grafisch darstellen, Verhalten für grosse n", generate: generateSemester5SequenceTerms },
+  { id: "folgen_rekursiv_glieder", topic: "Folgen und Reihen", label: "Rekursive Folge: Glieder berechnen, explizite Darstellung", generate: generateSemester5RecursiveSequenceTerms },
+  { id: "folgen_monotonie_schranken", topic: "Folgen und Reihen", label: "Monotonie und Beschränktheit", generate: generateSemester5MonotonicBounded },
   { id: "folgen_darstellung", topic: "Folgen und Reihen", label: "Rekursive und explizite Darstellung", generate: multiQuestion(generateSemester5SequenceRepresentation, "Bestimmen Sie je eine rekursive und eine explizite Darstellung zu der Folge.", 5) }
 ];

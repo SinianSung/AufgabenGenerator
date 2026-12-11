@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AufgabenGenerator – Vektoren im Quader (Test)</title>
+  <title>AufgabenGenerator – Vektoren im Quader</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
@@ -117,16 +117,16 @@
     }
 
     .vector-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
-      gap: 20px;
-      align-items: start;
       padding: 20px;
     }
 
+    /* So gross wie möglich, aber ganz im Fenster sichtbar (das Bild bleibt unverzerrt und zentriert). */
     .vector-scene {
       display: block;
       width: 100%;
+      height: auto;
+      max-height: calc(100vh - 140px);
+      min-height: 320px;
       border: 1px solid #dce4ef;
       border-radius: 8px;
       background: #fff;
@@ -150,15 +150,6 @@
       font-size: 0.9rem;
     }
 
-    .vector-solution math {
-      font-size: 1.15rem;
-    }
-
-    @media (max-width: 760px) {
-      .vector-layout {
-        grid-template-columns: 1fr;
-      }
-    }
   </style>
 </head>
 
@@ -170,14 +161,15 @@
       <a href="generator.html">Individuell</a>
       <a href="teacher.html">Ganze Klasse</a>
       <a href="groups.html">Gruppen</a>
+      <a href="visualisierungen.html">Visualisierungen</a>
     </div>
   </nav>
   <main class="page">
     <header>
-      <p class="eyebrow">Mathematik · Testseite</p>
+      <p class="eyebrow">Mathematik · Visualisierungen</p>
       <h1>Vektoren im Quader</h1>
       <p class="intro">Wählen Sie einen Anfangspunkt und einen oder zwei Endpunkte. Die Vektoren werden im Quader
-        eingezeichnet; berechnet werden ihre Komponenten, Längen und der Winkel dazwischen.</p>
+        eingezeichnet, die Darstellung lässt sich drehen.</p>
     </header>
 
     <section class="controls vector-controls" aria-label="Einstellungen">
@@ -257,14 +249,11 @@
       </div>
     </section>
 
-    <section class="output-card vector-layout" aria-label="Darstellung und Rechnung">
-      <div>
-        <svg id="vector-scene" class="vector-scene" role="img" tabindex="0"
-          aria-label="Quader ABCDEFGH im Koordinatensystem mit eingezeichneten Vektoren"></svg>
-        <p class="scene-hint">Ziehen mit der Maus oder dem Finger dreht den Quader. Pfeiltasten gehen auch, wenn die
-          Grafik ausgewählt ist.</p>
-      </div>
-      <div id="vector-solution" class="vector-solution rendered-output" aria-live="polite"></div>
+    <section class="output-card vector-layout" aria-label="Darstellung">
+      <svg id="vector-scene" class="vector-scene" role="img" tabindex="0"
+        aria-label="Quader ABCDEFGH im Koordinatensystem mit eingezeichneten Vektoren"></svg>
+      <p class="scene-hint">Ziehen mit der Maus oder dem Finger dreht den Quader. Pfeiltasten gehen auch, wenn die
+        Grafik ausgewählt ist.</p>
     </section>
   </main>
 </body>

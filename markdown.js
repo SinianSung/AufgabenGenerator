@@ -91,6 +91,20 @@ function renderMarkdown(container, source, image = null) {
       continue;
     }
 
+    // Zahlenfolge: Glieder a_1, a_2, ... (optional "; Grenzwert"), z. B. {{sequence-graph:0.4,0.8,1.2;}}
+    const sequenceDirective = lines[index].match(/^\{\{sequence-graph:(.+)\}\}$/);
+    if (sequenceDirective) {
+      const [termText, limitText = ""] = sequenceDirective[1].split(";");
+      const terms = termText.split(",").map(Number);
+      const limit = limitText.trim() === "" ? null : Number(limitText);
+      if (terms.length < 2 || terms.some((value) => !Number.isFinite(value)) || (limit !== null && !Number.isFinite(limit))) {
+        throw new Error("Invalid sequence graph data.");
+      }
+      outputContainer.append(renderSequenceGraph(terms, limit));
+      index += 1;
+      continue;
+    }
+
     // Quader mit Vektoren (vektor3d.js), z. B. {{box-vectors:4,6,2;A;G;M_BC}} = Kantenlängen; Anfangspunkt; Endpunkte
     const boxVectorDirective = lines[index].match(/^\{\{box-vectors:(.+)\}\}$/);
     if (boxVectorDirective) {
@@ -169,18 +183,21 @@ function getQuadraticGraphBounds(a, b, c) {
   };
 }
 
-// `step`: fixed grid spacing (e.g. 1 for reading off points); otherwise chosen automatically.
-function createCoordinatePlane(bounds, graphClass, ariaLabel, step = null) {
+// `step`: fixed grid spacing (e.g. 1 for reading off points), or { x, y } for each axis
+// separately (null = automatic); otherwise chosen automatically.
+function createCoordinatePlane(bounds, graphClass, ariaLabel, step = null, axisNames = ["x", "y"]) {
   const namespace = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(namespace, "svg");
   const width = 520;
   const height = 420;
   const plot = { left: 48, right: 500, top: 40, bottom: 380 };
-  const xRange = step
-    ? { minimum: bounds.xMinimum, maximum: bounds.xMaximum, step }
+  const xStep = step && typeof step === "object" ? step.x : step;
+  const yStep = step && typeof step === "object" ? step.y : step;
+  const xRange = xStep
+    ? { minimum: bounds.xMinimum, maximum: bounds.xMaximum, step: xStep }
     : graphAxisRange(bounds.xMinimum, bounds.xMaximum);
-  const yRange = step
-    ? { minimum: bounds.yMinimum, maximum: bounds.yMaximum, step }
+  const yRange = yStep
+    ? { minimum: bounds.yMinimum, maximum: bounds.yMaximum, step: yStep }
     : graphAxisRange(bounds.yMinimum, bounds.yMaximum);
   const xPosition = (x) => plot.left + (x - xRange.minimum) / (xRange.maximum - xRange.minimum) * (plot.right - plot.left);
   const yPosition = (y) => plot.top + (yRange.maximum - y) / (yRange.maximum - yRange.minimum) * (plot.bottom - plot.top);
@@ -270,10 +287,10 @@ function createCoordinatePlane(bounds, graphClass, ariaLabel, step = null) {
     stroke: "#263448", "stroke-width": 2
   });
   // Axis names outside the plot area, so they never collide with tick labels.
-  addLabel("x", {
+  addLabel(axisNames[0], {
     x: plot.right + 6, y: yPosition(0) + 5, "font-size": 17, "font-style": "italic"
   });
-  addLabel("y", {
+  addLabel(axisNames[1], {
     x: xPosition(0), y: plot.top - 10, "text-anchor": "middle", "font-size": 17, "font-style": "italic"
   });
 
@@ -519,6 +536,101 @@ function renderRiemannGraph(a, u, v, xMinimum, xMaximum, intervals, type) {
     "stroke-width": 2.5
   });
   return graph.svg;
+}
+
+// Sequence a_1, ..., a_N: the points (n | a_n) in a coordinate system and the same
+// terms on a number line below it; an optional limit is drawn as a dashed line.
+// Terms that are not finite numbers (undefined for this n) are left out.
+function renderSequenceGraph(terms, limit = null) {
+  const subscript = (number) => String(number).replace(/\d/g, (digit) => "₀₁₂₃₄₅₆₇₈₉"[digit]);
+  const definedTerms = terms.filter((value) => Number.isFinite(value));
+  const shown = limit === null ? definedTerms : [...definedTerms, limit];
+  const lowest = Math.min(0, ...shown);
+  const highest = Math.max(0, ...shown);
+  const padding = Math.max((highest - lowest) * 0.1, 0.1);
+  const allZero = lowest === 0 && highest === 0;
+  const graph = createCoordinatePlane(
+    {
+      xMinimum: 0,
+      xMaximum: terms.length + 1,
+      yMinimum: lowest < 0 ? lowest - padding : allZero ? -1 : 0,
+      yMaximum: highest > 0 ? highest + padding : allZero ? 1 : 0
+    },
+    "coordinate-plane sequence-graph",
+    "Glieder der Folge als Punkte im Koordinatensystem",
+    { x: 1, y: null },
+    ["n", "aₙ"]
+  );
+  const { add, plot, xPosition, yPosition, yRange } = graph;
+  const pointColor = "#c43c35";
+  const limitColor = "#235db5";
+
+  if (limit !== null) {
+    add("line", {
+      x1: plot.left, y1: yPosition(limit), x2: plot.right, y2: yPosition(limit),
+      stroke: limitColor, "stroke-width": 2, "stroke-dasharray": "8 5"
+    });
+  }
+  terms.forEach((value, index) => {
+    if (!Number.isFinite(value)) return;
+    add("circle", { cx: xPosition(index + 1), cy: yPosition(value), r: 4.5, fill: pointColor });
+  });
+
+  // Number line with the same scale as the y-axis.
+  const namespace = "http://www.w3.org/2000/svg";
+  const line = document.createElementNS(namespace, "svg");
+  const width = 520;
+  const height = 100;
+  const left = 30;
+  const right = 490;
+  const axisY = 62;
+  const position = (value) => left + (value - yRange.minimum) / (yRange.maximum - yRange.minimum) * (right - left);
+  line.setAttribute("class", "coordinate-plane sequence-number-line");
+  line.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  line.setAttribute("role", "img");
+  line.setAttribute("aria-label", "Glieder der Folge auf der Zahlengeraden");
+  const create = (name, attributes, text = null) => {
+    const element = document.createElementNS(namespace, name);
+    for (const [attribute, value] of Object.entries(attributes)) element.setAttribute(attribute, value);
+    if (text !== null) element.textContent = text;
+    line.append(element);
+    return element;
+  };
+
+  create("line", { x1: left - 12, y1: axisY, x2: right + 14, y2: axisY, stroke: "#263448", "stroke-width": 2 });
+  create("path", { d: `M ${right + 22} ${axisY} l -10 -5 v 10 z`, fill: "#263448" });
+  const tickCount = Math.round((yRange.maximum - yRange.minimum) / yRange.step);
+  for (let index = 0; index <= tickCount; index += 1) {
+    const value = Number((yRange.minimum + index * yRange.step).toPrecision(10));
+    const x = position(value);
+    create("line", { x1: x, y1: axisY - 6, x2: x, y2: axisY + 6, stroke: "#263448", "stroke-width": Math.abs(value) < 1e-10 ? 2 : 1 });
+    create("text", { x, y: axisY + 24, "text-anchor": "middle", "font-size": 14, fill: "#263448" },
+      Math.abs(value) < 1e-10 ? "0" : String(Number(value.toPrecision(5))));
+  }
+  if (limit !== null) {
+    create("line", {
+      x1: position(limit), y1: axisY - 22, x2: position(limit), y2: axisY + 10,
+      stroke: limitColor, "stroke-width": 2, "stroke-dasharray": "5 3"
+    });
+  }
+  // Labels a_1, a_2, ... above the points in two rows; a label that would overlap is left out.
+  const rows = [[], []];
+  terms.forEach((value, index) => {
+    if (!Number.isFinite(value)) return;
+    const x = position(value);
+    create("circle", { cx: x, cy: axisY, r: 4.5, fill: pointColor });
+    const row = rows.findIndex((placed) => placed.every((other) => Math.abs(other - x) > 24));
+    if (row === -1) return;
+    rows[row].push(x);
+    create("text", {
+      x, y: axisY - 14 - row * 20, "text-anchor": "middle", "font-size": 14, "font-style": "italic", fill: pointColor
+    }, `a${subscript(index + 1)}`);
+  });
+
+  const figure = document.createElement("div");
+  figure.className = "sequence-figure";
+  figure.append(graph.svg, line);
+  return figure;
 }
 
 function isTableRow(line) {
@@ -897,8 +1009,8 @@ class LatexParser {
     if (command === "land") return mathToken("mo", "∧");
     if (command === "lor") return mathToken("mo", "∨");
     if (command === "ldots") return mathToken("mo", "…");
-    if (command === "leq") return mathToken("mo", "≤");
-    if (command === "geq") return mathToken("mo", "≥");
+    if (command === "leq" || command === "le") return mathToken("mo", "≤");
+    if (command === "geq" || command === "ge") return mathToken("mo", "≥");
     if (command === "neq") return mathToken("mo", "≠");
     if (command === "approx") return mathToken("mo", "≈");
     if (command === "Rightarrow") return mathToken("mo", "⇒");
