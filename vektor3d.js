@@ -448,14 +448,15 @@ document.addEventListener("DOMContentLoaded", () => {
   message.textContent = `Quader ABCDEFGH mit den Kantenlängen AB = ${a}, AD = ${b} und AE = ${c}. `
     + "Ziehen mit der Maus oder dem Finger dreht den Quader.";
 
-  viewSelect.addEventListener("change", () => {
+  // Die Auswahl Drehbar/Schrägbild ist optional (die Seiten haben sie nicht mehr).
+  if (viewSelect) viewSelect.addEventListener("change", () => {
     view.mode = viewSelect.value;
     draw();
   });
   axesCheckbox.addEventListener("change", draw);
   document.getElementById("reset-view").addEventListener("click", () => {
     Object.assign(view, defaultView);
-    viewSelect.value = view.mode;
+    if (viewSelect) viewSelect.value = view.mode;
     draw();
   });
   enableVector3dRotation(svg, view, viewSelect, draw);
@@ -629,7 +630,8 @@ document.addEventListener("DOMContentLoaded", () => {
     pointControls.forEach(fillInputs);
     draw();
   }));
-  viewSelect.addEventListener("change", () => {
+  // Die Auswahl Drehbar/Schrägbild ist optional (die Seiten haben sie nicht mehr).
+  if (viewSelect) viewSelect.addEventListener("change", () => {
     view.mode = viewSelect.value;
     draw();
   });
@@ -660,7 +662,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("reset-view").addEventListener("click", () => {
     Object.assign(view, defaultView);
-    viewSelect.value = view.mode;
+    if (viewSelect) viewSelect.value = view.mode;
     draw();
   });
 

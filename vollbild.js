@@ -10,6 +10,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const nativeSupported = Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   const currentFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 
+  // Icons: four corners pointing outwards (open) or inwards (close).
+  const icon = (path) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"`
+    + ` fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+  const enterIcon = icon("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
+  const leaveIcon = icon("M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5");
+
   const isActive = (target) => currentFullscreen() === target || target.classList.contains("is-pseudo-fullscreen");
 
   // The CSS only uses the class is-fullscreen (set in both cases), not :fullscreen, because a
@@ -19,11 +25,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const target = document.querySelector(button.dataset.fullscreenTarget);
       const active = Boolean(target) && isActive(target);
       if (target) target.classList.toggle("is-fullscreen", active);
-      button.textContent = active ? "Vollbild beenden" : "Vollbild";
-      button.setAttribute("aria-pressed", String(active));
+      const label = active ? "Vollbild beenden" : "Vollbild";
+      button.innerHTML = active ? leaveIcon : enterIcon;
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.classList.add("fullscreen-button");
     }
-    // Drawings that depend on their size can listen for this.
-    window.dispatchEvent(new Event("resize"));
   };
 
   const leavePseudo = (target) => {
@@ -56,6 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  updateButtons();
   document.addEventListener("fullscreenchange", updateButtons);
   document.addEventListener("webkitfullscreenchange", updateButtons);
   document.addEventListener("keydown", (event) => {
