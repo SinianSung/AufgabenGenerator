@@ -105,6 +105,51 @@ function renderMarkdown(container, source, image = null) {
       continue;
     }
 
+    // Vorzeichenschema auf dem Zahlenstrahl: Stellen; Vorzeichen der Bereiche; Beschriftungen;
+    // optional markierte Bereiche (1/0) und Stellen offen "o" / geschlossen "x",
+    // z. B. {{sign-line:-3,1.5;+,-,+;-3,3/2;0,1,0;x,o}} (ein Bereich mehr als Stellen).
+    const signLineDirective = lines[index].match(/^\{\{sign-line:(.*)\}\}$/);
+    if (signLineDirective) {
+      const [pointText = "", signText = "", labelText = "", highlightText = "", styleText = ""] = signLineDirective[1].split(";");
+      const points = pointText.trim() === "" ? [] : pointText.split(",").map(Number);
+      const signs = signText.split(",").map((sign) => sign.trim());
+      const labels = labelText.trim() === "" ? points.map((value) => String(Number(value.toFixed(2)))) : labelText.split(",");
+      const highlights = highlightText.trim() === "" ? signs.map(() => false) : highlightText.split(",").map((value) => value.trim() === "1");
+      const openPoints = styleText.trim() === "" ? points.map(() => false) : styleText.split(",").map((value) => value.trim() === "o");
+      if (points.some((value) => !Number.isFinite(value)) || signs.length !== points.length + 1
+        || signs.some((sign) => !["+", "-", "0"].includes(sign)) || labels.length !== points.length
+        || highlights.length !== signs.length || openPoints.length !== points.length) {
+        throw new Error("Invalid sign line data.");
+      }
+      outputContainer.append(renderSignNumberLine(points, signs, labels, highlights, openPoints));
+      index += 1;
+      continue;
+    }
+
+    // Vorzeichenschema eines Bruchs: Stellen (aufsteigend); Vorzeichen des Zählers (über dem Strahl, Z);
+    // Vorzeichen des Nenners (unter dem Strahl, N); Beschriftungen; markierte Bereiche (1/0);
+    // Stellen offen "o" / geschlossen "x", z. B. {{fraction-sign-line:0.5,2;-,+,+;-,-,+;1/2,2;1,0,1;x,o}}
+    const fractionSignDirective = lines[index].match(/^\{\{fraction-sign-line:(.*)\}\}$/);
+    if (fractionSignDirective) {
+      const [pointText, numeratorText, denominatorText, labelText, highlightText, styleText] = fractionSignDirective[1].split(";");
+      const points = pointText.split(",").map(Number);
+      const numeratorSigns = numeratorText.split(",").map((sign) => sign.trim());
+      const denominatorSigns = denominatorText.split(",").map((sign) => sign.trim());
+      const labels = labelText.split(",");
+      const highlights = highlightText.split(",").map((value) => value.trim() === "1");
+      const openPoints = styleText.split(",").map((value) => value.trim() === "o");
+      const intervals = points.length + 1;
+      if (points.some((value) => !Number.isFinite(value))
+        || [numeratorSigns, denominatorSigns, highlights].some((list) => list.length !== intervals)
+        || [...numeratorSigns, ...denominatorSigns].some((sign) => !["+", "-"].includes(sign))
+        || labels.length !== points.length || openPoints.length !== points.length) {
+        throw new Error("Invalid fraction sign line data.");
+      }
+      outputContainer.append(renderSignNumberLine(points, numeratorSigns, labels, highlights, openPoints, denominatorSigns));
+      index += 1;
+      continue;
+    }
+
     // Quader mit Vektoren (vektor3d.js), z. B. {{box-vectors:4,6,2;A;G;M_BC}} = Kantenlängen; Anfangspunkt; Endpunkte
     const boxVectorDirective = lines[index].match(/^\{\{box-vectors:(.+)\}\}$/);
     if (boxVectorDirective) {
@@ -541,6 +586,94 @@ function renderRiemannGraph(a, u, v, xMinimum, xMaximum, intervals, type) {
 // Sequence a_1, ..., a_N: the points (n | a_n) in a coordinate system and the same
 // terms on a number line below it; an optional limit is drawn as a dashed line.
 // Terms that are not finite numbers (undefined for this n) are left out.
+// Number line with the given points (e.g. solutions) and the sign of a term in each
+// interval: "+" above the line, "−" below it. Highlighted intervals (the solution set)
+// get a coloured band; open points (excluded values) are drawn as rings.
+// With belowSigns (fraction sign chart): `signs` are the numerator's signs (above the
+// line, marked Z) and `belowSigns` the denominator's (below the line, marked N).
+function renderSignNumberLine(points, signs, labels, highlights = signs.map(() => false),
+  openPoints = points.map(() => false), belowSigns = null) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(namespace, "svg");
+  const width = 520;
+  const height = 110;
+  const left = 30;
+  const right = 480;
+  const axisY = 52;
+  svg.setAttribute("class", "coordinate-plane sign-number-line");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Vorzeichen auf dem Zahlenstrahl: ${signs.join(" ")}`);
+  const create = (name, attributes, text = null) => {
+    const element = document.createElementNS(namespace, name);
+    for (const [attribute, value] of Object.entries(attributes)) element.setAttribute(attribute, value);
+    if (text !== null) element.textContent = text;
+    svg.append(element);
+    return element;
+  };
+
+  // Points are spread evenly (a sign chart, not to scale), keeping their order.
+  // Points must already be in ascending order when highlights/open points are given.
+  const sorted = points.map((value, index) => ({ value, label: labels[index], open: openPoints[index] }))
+    .sort((a, b) => a.value - b.value);
+  const xOf = (index) => left + (index + 1) * (right - left) / (sorted.length + 1);
+  const boundaries = [left, ...sorted.map((_, index) => xOf(index)), right];
+
+  // Solution set: coloured band on the axis (outer intervals run to the line ends).
+  highlights.forEach((highlighted, index) => {
+    if (!highlighted) return;
+    const x1 = index === 0 ? left - 12 : boundaries[index];
+    const x2 = index === highlights.length - 1 ? right + 12 : boundaries[index + 1];
+    create("rect", { x: x1, y: axisY - 6, width: x2 - x1, height: 12, rx: 3, fill: "#f2a024", "fill-opacity": 0.75 });
+  });
+
+  create("line", { x1: left - 12, y1: axisY, x2: right + 14, y2: axisY, stroke: "#263448", "stroke-width": 2 });
+  create("path", { d: `M ${right + 22} ${axisY} l -10 -5 v 10 z`, fill: "#263448" });
+  create("text", { x: right + 22, y: axisY + 24, "text-anchor": "middle", "font-size": 15, "font-style": "italic", fill: "#263448" }, "x");
+
+  if (belowSigns) {
+    // Fraction: the numerator's sign (with a small Z) always above the line, the
+    // denominator's sign (with a small N) always below it.
+    const signText = (sign, letter, x) => {
+      const text = create("text", {
+        x, y: letter === "Z" ? axisY - 14 : axisY + 34, "text-anchor": "middle",
+        "font-size": 26, "font-weight": 700, fill: sign === "+" ? "#2e7d32" : "#c43c35"
+      }, sign === "+" ? "+" : "−");
+      const index = document.createElementNS(namespace, "tspan");
+      index.setAttribute("font-size", 14);
+      index.setAttribute("fill", "#263448");
+      index.textContent = letter;
+      text.append(index);
+    };
+    signs.forEach((sign, index) => {
+      const x = (boundaries[index] + boundaries[index + 1]) / 2;
+      signText(sign, "Z", x);
+      signText(belowSigns[index], "N", x);
+    });
+  }
+
+  if (!belowSigns) signs.forEach((sign, index) => {
+    const x = (boundaries[index] + boundaries[index + 1]) / 2;
+    if (sign === "+") {
+      create("text", { x, y: axisY - 14, "text-anchor": "middle", "font-size": 26, "font-weight": 700, fill: "#2e7d32" }, "+");
+    } else if (sign === "-") {
+      create("text", { x, y: axisY + 34, "text-anchor": "middle", "font-size": 26, "font-weight": 700, fill: "#c43c35" }, "−");
+    } else {
+      create("text", { x, y: axisY - 14, "text-anchor": "middle", "font-size": 20, fill: "#263448" }, "0");
+    }
+  });
+
+  sorted.forEach(({ label, open }, index) => {
+    const x = xOf(index);
+    create("line", { x1: x, y1: axisY - 30, x2: x, y2: axisY + 30, stroke: "#235db5", "stroke-width": 1.5, "stroke-dasharray": "5 3" });
+    create("circle", open
+      ? { cx: x, cy: axisY, r: 5.5, fill: "#fff", stroke: "#235db5", "stroke-width": 2.5 }
+      : { cx: x, cy: axisY, r: 5, fill: "#235db5" });
+    create("text", { x, y: axisY + 50, "text-anchor": "middle", "font-size": 15, fill: "#235db5" }, label.trim());
+  });
+  return svg;
+}
+
 function renderSequenceGraph(terms, limit = null) {
   const subscript = (number) => String(number).replace(/\d/g, (digit) => "₀₁₂₃₄₅₆₇₈₉"[digit]);
   const definedTerms = terms.filter((value) => Number.isFinite(value));

@@ -12,18 +12,6 @@ const semester2Gcd = (a, b) => {
     return a;
 };
 
-const semester2LatexFraction = (numerator, denominator) => {
-    const divisor = semester2Gcd(numerator, denominator);
-    numerator /= divisor;
-    denominator /= divisor;
-    if (denominator < 0) {
-        numerator *= -1;
-        denominator *= -1;
-    }
-    if (denominator === 1) return String(numerator);
-    return `\\frac{${numerator}}{${denominator}}`;
-};
-
 const semester2PyFloat = (value) =>
     Number.isInteger(value) ? `${value}.0` : String(value);
 
@@ -257,23 +245,76 @@ const semester2Kettenbruch = () => {
     ];
 };
 
-const semester2Bruchungleichungen = () => {
-    const variant = semester2Choice(["\\leq", "\\geq", "<", ">"]);
-    const a = semester2RandomInt(2, 12);
-    const b = semester2RandomInt(1, 10);
-    const p1 = semester2RandomInt(2, 12);
-    const p2 = semester2RandomInt(1, 10);
-    const exercise = `$$\\frac{ ${a}x-${b} }{${p1}x-${p2} } ${variant}0$$`;
-    const leftRoot = semester2LatexFraction(b, a);
-    const rightRoot = semester2LatexFraction(p2, p1);
-    const lv = b / a < p2 / p1 ? leftRoot : rightRoot;
-    const rv = b / a < p2 / p1 ? rightRoot : leftRoot;
-    let solution;
-    if (variant === "\\leq") solution = `$[${lv},${rv}]$`;
-    else if (variant === "\\geq") solution = `$]-\\infty, ${lv}] \\cup [${rv}, \\infty[$`;
-    else if (variant === "<") solution = `$]${lv},${rv}[$`;
-    else solution = `$]-\\infty, ${lv}[  \\cup ]${rv}, \\infty[$`;
-    return [exercise, solution];
+// (px+q)/(rx+s) compared with 0, solved only graphically: sign chart with the numerator's
+// signs above the number line, the denominator's signs below and the solution set highlighted.
+const semester2BruchungleichungGrafisch = () => {
+    const relation = semester2Choice(["<", "\\leq", ">", "\\geq"]);
+    const coefficient = () => (Math.random() < 0.2 ? -1 : 1) * semester2RandomInt(2, 12);
+    const constant = () => semester2Choice([-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const p = coefficient();
+    const q = constant();
+    const r = coefficient();
+    let s = constant();
+    while (q * r === s * p) s = constant(); // zero and pole must differ
+    const exercise = `$$${semester2LinearFractionTex(p, q, r, s)} ${relation} 0$$`;
+    return [exercise, semester2FractionSignChart(p, q, r, s, relation)];
+};
+
+// Harder version: a number k != 0 on the right-hand side. Bringing k to the left and
+// using a common denominator gives again a linear fraction compared with 0:
+// (px+q)/(rx+s) - k = ((p-kr)x + (q-ks)) / (rx+s).
+const semester2BruchungleichungGrafischSchwer = () => {
+    const relation = semester2Choice(["<", "\\leq", ">", "\\geq"]);
+    const nonzero = (max) => (Math.random() < 0.5 ? -1 : 1) * semester2RandomInt(1, max);
+    let p, q, r, s, k, newP, newQ;
+    do {
+        p = nonzero(6);
+        q = nonzero(9);
+        r = nonzero(6);
+        s = nonzero(9);
+        k = nonzero(4);
+        newP = p - k * r;
+        newQ = q - k * s;
+        // The new numerator must contain x, and its zero must differ from the pole.
+    } while (newP === 0 || newQ * r === s * newP || q * r === s * p);
+    const exercise = `$$${semester2LinearFractionTex(p, q, r, s)} ${relation} ${k}$$`;
+    const kTerm = k < 0 ? `+${-k}` : `-${k}`;
+    const steps = `$${semester2LinearFractionTex(p, q, r, s)}${kTerm} ${relation} 0`
+        + ` \\Leftrightarrow ${semester2LinearFractionTex(newP, newQ, r, s)} ${relation} 0$`;
+    return [exercise, `${steps}\n${semester2FractionSignChart(newP, newQ, r, s, relation)}`];
+};
+
+// LaTeX for (px+q)/(rx+s).
+const semester2LinearFractionTex = (p, q, r, s) =>
+    `\\frac{${formatTerms([[p, "x"], [q, ""]])}}{${formatTerms([[r, "x"], [s, ""]])}}`;
+
+// Sign chart of (px+q)/(rx+s) <relation> 0: zero of the numerator and of the denominator,
+// the signs of both in each interval, the solution set highlighted.
+const semester2FractionSignChart = (p, q, r, s, relation) => {
+    const strict = relation === "<" || relation === ">";
+    const zero = { value: -q / p, label: semester2FractionLabel(-q, p), open: strict };
+    const pole = { value: -s / r, label: semester2FractionLabel(-s, r), open: true };
+    const [low, high] = zero.value < pole.value ? [zero, pole] : [pole, zero];
+
+    // Sign of each factor in the three intervals, using a test value in each.
+    const tests = [low.value - 1, (low.value + high.value) / 2, high.value + 1];
+    const numeratorSigns = tests.map((x) => (p * x + q > 0 ? "+" : "-"));
+    const denominatorSigns = tests.map((x) => (r * x + s > 0 ? "+" : "-"));
+    const wantPositive = relation === ">" || relation === "\\geq";
+    const highlights = numeratorSigns.map((sign, index) => ((sign === denominatorSigns[index]) === wantPositive ? 1 : 0));
+
+    return `{{fraction-sign-line:${low.value},${high.value};${numeratorSigns.join(",")};${denominatorSigns.join(",")};`
+        + `${low.label},${high.label};${highlights.join(",")};${low.open ? "o" : "x"},${high.open ? "o" : "x"}}}`;
+};
+
+// Reduced fraction as plain text for graph labels: (4, 6) -> "2/3", (6, 3) -> "2".
+const semester2FractionLabel = (numerator, denominator) => {
+    if (denominator < 0) [numerator, denominator] = [-numerator, -denominator];
+    const divisor = semester2Gcd(numerator, denominator) || 1;
+    const n = numerator / divisor;
+    const d = denominator / divisor;
+    const text = d === 1 ? String(Math.abs(n)) : `${Math.abs(n)}/${d}`;
+    return n < 0 ? `−${text}` : text;
 };
 
 const semester2Round5 = (number) =>
@@ -645,8 +686,9 @@ const semester2Exercises = [
     { id: "functional_relations", topic: "Funktionen I", label: "Funktion oder Relation erkennen", generate: semester2FunctionalRelations },
     { id: "definitionsbereich_bruchterme", topic: "Bruchterme", label: "Definitionsbereich von Bruchtermen", generate: semester2DefinitionsbereichBruchterme },
     { id: "bruchterme_kuerzen", topic: "Bruchterme", label: "Bruchterme kürzen", generate: semester2BruchtermeKuerzen },
+    { id: "bruchungleichungen_grafisch", topic: "Bruchterme", label: "Bruchungleichungen grafisch (einfach)", generate: multiQuestion(semester2BruchungleichungGrafisch, "Lösen Sie die Ungleichung grafisch mit einem Vorzeichenschema auf dem Zahlenstrahl.", 4) },
+    { id: "bruchungleichungen_grafisch_schwer", topic: "Bruchterme", label: "Bruchungleichungen grafisch (schwer)", generate: multiQuestion(semester2BruchungleichungGrafischSchwer, "Bringen Sie alles auf eine Seite und lösen Sie die Ungleichung grafisch mit einem Vorzeichenschema auf dem Zahlenstrahl.", 4) },
     { id: "kettenbruch", topic: "Bruchterme", label: "Kettenbruch vereinfachen", generate: multiQuestion(semester2Kettenbruch, "Vereinfachen Sie den Kettenbruch.") },
-    { id: "bruchungleichungen", topic: "Gleichungen", label: "Bruchungleichungen lösen", generate: multiQuestion(semester2Bruchungleichungen, "Lösen Sie die Ungleichung.") },
     { id: "zinsaufgabe_generieren", topic: "Gleichungen", label: "Zinsaufgabe", generate: semester2ZinsaufgabeGenerieren },
     { id: "leistungsaufgabe_generieren", topic: "Gleichungen", label: "Leistungsaufgabe", generate: semester2LeistungsaufgabeGenerieren },
     { id: "generate_mixing_task", topic: "Gleichungen", label: "Mischungsaufgabe", generate: semester2GenerateMixingTask },

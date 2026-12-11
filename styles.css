@@ -684,6 +684,11 @@ input[type="number"]:focus-visible {
   margin: 12px auto 16px;
 }
 
+/* Vorzeichenschema (Betragsgleichungen/-ungleichungen): 10 % kleiner als die Graphen */
+.coordinate-plane.sign-number-line {
+  max-width: 468px;
+}
+
 .sequence-figure .coordinate-plane {
   margin: 0 auto 6px;
 }

@@ -143,11 +143,54 @@ function semester1GenerateAbsolutAufgaben() {
     const a = semester1Int(-5, 5);
     const b = semester1Int(-3, 12);
     const exercise = `$\\mid x-${a}\\mid \\leq ${b}$`.replace("--", "+");
-    let solution;
-    if (b < 0) solution = "keine Lösung";
-    else if (b === 0) solution = `$x=${-a}$`;
-    else solution = ` \\[ ${a - b},${a + b} \\]`;
-    return [exercise, solution];
+    // Graphical solution: sign of |x-a| - b on the number line; the inequality
+    // holds where the term is negative or zero.
+    // The solution set is highlighted on the number line.
+    if (b < 0) return [exercise, "keine Lösung\n{{sign-line:;+;;0;}}"];
+    if (b === 0) return [exercise, `$x=${a}$\n{{sign-line:${a};+,+;${a};0,0;x}}`];
+    return [exercise, `$[${a - b},${a + b}]$\n{{sign-line:${a - b},${a + b};+,-,+;;0,1,0;x,x}}`];
+}
+
+// |ax+b| < c, <=, > or >= c with solution set and the sign of |ax+b| - c on the number line.
+function semester1GenerateBetragsungleichungenSchwer() {
+    const a = semester1Choice([-5, -4, -3, -2, -1, 2, 3, 4, 5]);
+    const b = semester1Choice([-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7]);
+    const random = semester1Uniform(0, 1);
+    const c = random < 0.08 ? 0 : random < 0.16 ? -semester1Int(1, 5) : semester1Int(1, 9);
+    const relation = semester1Choice(["<", "\\leq", ">", "\\geq"]);
+    const inner = formatTerms([[a, "x"], [b, ""]]);
+    const exercise = `$\\mid ${inner}\\mid ${relation} ${c}$`;
+    const lessThan = relation === "<" || relation === "\\leq";
+    // Number line: the solution set is highlighted, excluded boundary points are open rings.
+    const pointStyle = relation === "<" || relation === ">" ? "o" : "x";
+
+    if (c < 0) {
+        const set = lessThan ? "\\{\\}" : "\\mathbb{R}";
+        return [exercise, `$\\mathbb{L}=${set}$\n{{sign-line:;+;;${lessThan ? 0 : 1};}}`];
+    }
+    if (c === 0) {
+        // Only the zero of ax+b, x0 = -b/a, gives |ax+b| = 0.
+        const x0 = semester1FractionTex(-b, a);
+        const sets = { "<": "\\{\\}", "\\leq": `\\{${x0}\\}`, ">": `\\mathbb{R}\\setminus\\{${x0}\\}`, "\\geq": "\\mathbb{R}" };
+        const highlight = lessThan ? "0,0" : "1,1";
+        return [exercise, `$\\mathbb{L}=${sets[relation]}$\n`
+            + `{{sign-line:${-b / a};+,+;${semester1FractionLabel(-b, a)};${highlight};${pointStyle}}}`];
+    }
+
+    // ax+b = -c  or  ax+b = c, boundaries in ascending order.
+    const bounds = [[-c - b, a], [c - b, a]].sort((p, q) => p[0] / p[1] - q[0] / q[1]);
+    const [low, high] = bounds.map(([n, d]) => semester1FractionTex(n, d));
+    const sets = {
+        "<": `]${low},${high}[`,
+        "\\leq": `[${low},${high}]`,
+        ">": `]-\\infty,${low}[\\cup]${high},\\infty[`,
+        "\\geq": `]-\\infty,${low}]\\cup[${high},\\infty[`
+    };
+    const points = bounds.map(([n, d]) => n / d).join(",");
+    const labels = bounds.map(([n, d]) => semester1FractionLabel(n, d)).join(",");
+    const highlight = lessThan ? "0,1,0" : "1,0,1";
+    return [exercise, `$\\mathbb{L}=${sets[relation]}$\n`
+        + `{{sign-line:${points};+,-,+;${labels};${highlight};${pointStyle},${pointStyle}}}`];
 }
 
 function semester1GenerateBetragsgleichungen() {
@@ -157,21 +200,36 @@ function semester1GenerateBetragsgleichungen() {
     let c = semester1Int(1, 7);
     if (semester1Uniform(0, 1) < 0.05) c = -c;
     const exercise = `$\\mid ${a}x+${b} \\mid= ${c}$`.replace("+-", "-");
-    let solution = "";
-    if (c < 0) solution = "keine Lösungen";
-    else {
-        const firstNumerator = c + b;
-        const firstX = -firstNumerator / a;
-        if (a * firstX + b < 0) {
-            solution = `$x=-\\frac{${firstNumerator}}{${a}}$, `;
-        }
-        const secondNumerator = c - b;
-        const secondX = secondNumerator / a;
-        if (a * secondX + b >= 0) {
-            solution += `$x=\\frac{${secondNumerator}}{${a}}$`;
-        }
-    }
-    return [exercise, solution];
+    // Graphical solution: sign of |ax+b| - c on the number line
+    // (negative between the two solutions, positive outside).
+    if (c < 0) return [exercise, "keine Lösungen\n{{sign-line:;+;}}"];
+    // ax+b = -c  or  ax+b = c, solutions in ascending order.
+    const solutions = [[-c - b, a], [c - b, a]].sort((p, q) => p[0] / p[1] - q[0] / q[1]);
+    const solutionText = solutions.map(([n, d]) => `$x=${semester1FractionTex(n, d)}$`).join(", ");
+    const points = solutions.map(([n, d]) => n / d).join(",");
+    const labels = solutions.map(([n, d]) => semester1FractionLabel(n, d)).join(",");
+    return [exercise, `${solutionText}\n{{sign-line:${points};+,-,+;${labels}}}`];
+}
+
+// Reduced fraction n/d: [sign, |numerator|, denominator].
+function semester1ReducedFraction(numerator, denominator) {
+    if (denominator < 0) [numerator, denominator] = [-numerator, -denominator];
+    const divisor = semester1Gcd(numerator, denominator) || 1;
+    return [numerator < 0 ? -1 : 1, Math.abs(numerator) / divisor, denominator / divisor];
+}
+
+// Reduced fraction as LaTeX: (-14, 6) -> "-\frac{7}{3}", (6, 3) -> "2".
+function semester1FractionTex(numerator, denominator) {
+    const [sign, n, d] = semester1ReducedFraction(numerator, denominator);
+    const text = d === 1 ? String(n) : `\\frac{${n}}{${d}}`;
+    return sign < 0 && n !== 0 ? `-${text}` : text;
+}
+
+// Reduced fraction as plain text for graph labels: (-14, 6) -> "−7/3", (6, 3) -> "2".
+function semester1FractionLabel(numerator, denominator) {
+    const [sign, n, d] = semester1ReducedFraction(numerator, denominator);
+    const text = d === 1 ? String(n) : `${n}/${d}`;
+    return sign < 0 && n !== 0 ? `−${text}` : text;
 }
 
 function semester1GenerateQuotientPotenzen() {
@@ -1005,6 +1063,7 @@ const semester1Exercises = [
     { id: "1_09_quotienten_potenz", topic: "Grundlagen", label: "Quotienten potenzieren", generate: multiQuestion(semester1GenerateQuotientPotenzen, "Berechnen Sie.") },
     { id: "1_10_quotienten_vereinfachen", topic: "Grundlagen", label: "Doppelbrüche vereinfachen", generate: multiQuestion(semester1GenerateAufgabenFraction, "Vereinfachen Sie den Doppelbruch.") },
     { id: "1_11_betrags_gleichungen", topic: "Grundlagen", label: "Betragsungleichungen", generate: multiQuestion(semester1GenerateAbsolutAufgaben, "Lösen Sie die Ungleichung.") },
+    { id: "1_13_betragsungleichungen_schwer", topic: "Grundlagen", label: "Betragsungleichungen (schwer)", generate: multiQuestion(semester1GenerateBetragsungleichungenSchwer, "Lösen Sie die Ungleichung. Geben Sie die Lösungsmenge an.") },
     { id: "1_12_betrags_gleichungen_schwer", topic: "Grundlagen", label: "Betragsgleichungen", generate: multiQuestion(semester1GenerateBetragsgleichungen, "Lösen Sie die Gleichung.") },
     { id: "1_13_summation", topic: "Terme", label: "Summationen", generate: multiQuestion(semester1GenerateSummation, "Berechnen Sie die Summe.") },
     { id: "1_14_grad_terme", topic: "Terme", label: "Grad eines Terms", generate: multiQuestion(semester1GeneratePolynomgrad, "Bestimmen Sie den Grad des Terms.") },

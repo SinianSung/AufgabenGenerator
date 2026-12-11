@@ -9,6 +9,7 @@ const exerciseOrder = {
   "Grundlagen": [
     "1_12_betrags_gleichungen_schwer", // Betragsgleichungen
     "1_11_betrags_gleichungen", // Betragsungleichungen
+    "1_13_betragsungleichungen_schwer", // Betragsungleichungen (schwer)
     "1_02_beweis_rational", // Beweis der Irrationalität
     "1_08_quotienten_addieren", // Brüche addieren
     "1_10_quotienten_vereinfachen", // Doppelbrüche vereinfachen
@@ -60,7 +61,6 @@ const exerciseOrder = {
   "Gleichungen": [
     "bruchgleichungen_2", // Bruchgleichungen (Typ 2)
     "bruchgleichungen_3", // Bruchgleichungen (Typ 3)
-    "bruchungleichungen", // Bruchungleichungen lösen
     "leistungsaufgabe_generieren", // Leistungsaufgabe
     "fallunterscheidung_linear", // Lineare Gleichung mit Fallunterscheidung
     "parametergleichung_linear", // Lineare Parametergleichung
@@ -74,6 +74,8 @@ const exerciseOrder = {
     "bruchterme_kuerzen", // Bruchterme kürzen
     "definitionsbereich_bruchterme", // Definitionsbereich von Bruchtermen
     "kettenbruch", // Kettenbruch vereinfachen
+    "bruchungleichungen_grafisch", // Bruchungleichungen grafisch (einfach)
+    "bruchungleichungen_grafisch_schwer", // Bruchungleichungen grafisch (schwer)
   ],
   "Funktionen I": [
     "functional_relations", // Funktion oder Relation erkennen
