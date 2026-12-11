@@ -542,6 +542,120 @@ function generateSemester7InsuranceExpectation() {
   return [exercise, result];
 }
 
+// Glücksspiel: Verteilung des Reingewinns X, E(X), Var(X), σ(X) und fairer Einsatz.
+// 4 oder 5 Ausgänge: 3 oder 4 Gewinnstufen (je seltener, desto höher der Gewinn) und "nichts".
+// X = Auszahlung − Einsatz. Die Zahlen sind so gewählt, dass der faire Einsatz und E(X) auf
+// Rappen genau aufgehen.
+const semester7GameScenarios = [
+  {
+    // Glücksrad: Farben der Gewinnstufen, die letzte Farbe gewinnt nichts
+    kinds: ["rot", "blau", "grün", "gelb"],
+    nothing: "weiss",
+    intro: (n, counts, prizes, stake, kinds, nothing) => {
+      const sectors = [...kinds, nothing].map((kind, index) => `${counts[index]} ${counts[index] === 1 ? "ist" : "sind"} ${kind}`);
+      const payouts = kinds.map((kind, index) => `bei ${kind[0].toUpperCase()}${kind.slice(1)} CHF ${prizes[index]}`);
+      return `Ein Glücksrad hat ${n} gleich grosse Sektoren: ${sectors.slice(0, -1).join(", ")} und ${sectors[sectors.length - 1]}. `
+        + `Ausbezahlt werden ${payouts.join(", ")}, bei ${nothing[0].toUpperCase()}${nothing.slice(1)} nichts. Ein Dreh kostet CHF ${stake}.`;
+    }
+  },
+  {
+    // Urne: Kugelfarben der Gewinnstufen, die letzte Farbe gewinnt nichts
+    kinds: ["golden", "silbern", "bronzen", "grün"],
+    nothing: "schwarz",
+    intro: (n, counts, prizes, stake, kinds, nothing) => {
+      const balls = [...kinds, nothing].map((kind, index) => `${counts[index]} ${kind}e`);
+      const payouts = kinds.map((kind, index) => `für eine ${kind}e CHF ${prizes[index]}`);
+      return `In einer Urne liegen ${balls.slice(0, -1).join(", ")} und ${balls[balls.length - 1]} Kugeln. `
+        + `Man zieht zufällig eine Kugel. Es gibt ${payouts.join(", ")} und für eine ${nothing}e nichts. Ein Zug kostet CHF ${stake}.`;
+    }
+  }
+];
+
+function generateSemester7GameExpectation() {
+  const money = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(2));
+  const parenthesize = (value) => (value < 0 ? `(${money(value)})` : money(value));
+  // Pro Gewinnstufe: mögliche Anzahl (Sektoren/Kugeln) und mögliche Auszahlung, absteigend
+  const tiers = [
+    { counts: [1], prizes: [20, 25, 30, 40, 50] },
+    { counts: [1, 2], prizes: [8, 10, 12, 15] },
+    { counts: [2, 3], prizes: [3, 4, 5, 6] },
+    { counts: [2, 3, 4], prizes: [1, 2] }
+  ];
+  const winningTiers = pick([3, 4]); // 4 oder 5 Ausgänge
+  let n;
+  let counts;
+  let prizes;
+  let stake;
+  let fairStake;
+  for (let attempt = 0; attempt < 1000; attempt += 1) {
+    n = pick([10, 12, 16, 20, 24]);
+    const winCounts = tiers.slice(0, winningTiers).map((tier) => pick(tier.counts));
+    const nothing = n - winCounts.reduce((sum, count) => sum + count, 0);
+    if (nothing < n / 3) continue; // "nichts" ist der häufigste Ausgang
+    counts = [...winCounts, nothing];
+    prizes = tiers.slice(0, winningTiers).map((tier) => pick(tier.prizes));
+    const payoutTimesN = winCounts.reduce((sum, count, index) => sum + count * prizes[index], 0);
+    // Fairer Einsatz = E(Auszahlung) muss auf Rappen genau sein.
+    if ((payoutTimesN * 100) % n !== 0) continue;
+    fairStake = payoutTimesN / n;
+    // Meistens ist das Spiel günstig für den Veranstalter (Einsatz über dem fairen Einsatz).
+    const options = [1, 2, 3, 4, 5, 6].filter((value) => Math.abs(value - fairStake) > 1e-9);
+    const preferred = options.filter((value) => value > fairStake);
+    const choices = preferred.length && Math.random() < 0.8 ? preferred : options;
+    stake = pick(choices);
+    break;
+  }
+
+  const scenario = pick(semester7GameScenarios);
+  const kinds = scenario.kinds.slice(0, winningTiers);
+  const values = [...prizes.map((prize) => prize - stake), -stake];
+  const probabilities = counts.map((count) => count / n);
+  const probabilityTex = counts.map((count) => semester7Fraction(count, n));
+  const expectation = fairStake - stake; // exakt auf Rappen
+  const expectationSquare = values.reduce((sum, value, index) => sum + value * value * probabilities[index], 0);
+  const variance = expectationSquare - expectation ** 2;
+  const sigma = Math.sqrt(variance);
+  const approxOrEqual = (value) => (Math.abs(value * 100 - Math.round(value * 100)) < 1e-9 ? `=${money(Number(value.toFixed(2)))}` : `\\approx ${value.toFixed(2)}`);
+
+  const exercise = [
+    scenario.intro(n, counts, prizes, stake, kinds, scenario.nothing),
+    "",
+    "$X$ bezeichnet den Reingewinn eines Spielers (Auszahlung minus Einsatz) in CHF.",
+    "a) Stellen Sie die Wahrscheinlichkeitsverteilung von $X$ als Tabelle auf.",
+    "b) Berechnen Sie den Erwartungswert $E(X)$. Ist das Spiel günstig für den Veranstalter?",
+    "c) Berechnen Sie die Varianz $Var(X)$ und die Standardabweichung $\\sigma(X)$.",
+    "d) Bei welchem Einsatz wäre das Spiel fair?"
+  ].join("\n");
+
+  const table = [
+    `| Ausgang | ${[...kinds, scenario.nothing].join(" | ")} |`,
+    `| --- | ${values.map(() => "---").join(" | ")} |`,
+    `| $x_i$ | ${values.map(money).join(" | ")} |`,
+    `| $P(X=x_i)$ | ${probabilityTex.map((tex) => `$${tex}$`).join(" | ")} |`
+  ].join("\n");
+  const products = values.map((value, index) => `${parenthesize(value)}\\cdot ${probabilityTex[index]}`).join("+");
+  const squares = values.map((value, index) => `${parenthesize(value)}^2\\cdot ${probabilityTex[index]}`).join("+");
+  const verdict = expectation < 0
+    ? `Das Spiel ist günstig für den Veranstalter: Im Mittel verliert ein Spieler CHF ${money(-expectation)} pro Spiel.`
+    : `Das Spiel ist ungünstig für den Veranstalter: Im Mittel gewinnt ein Spieler CHF ${money(expectation)} pro Spiel.`;
+  const payoutSum = prizes.map((prize, index) => `${prize}\\cdot ${probabilityTex[index]}`).join("+");
+
+  const result = [
+    "a)",
+    "",
+    table,
+    "",
+    `b) $E(X)=${products}=${money(expectation)}$`,
+    verdict,
+    "",
+    `c) $E(X^2)=${squares}${approxOrEqual(expectationSquare)}$`,
+    `$Var(X)=E(X^2)-E(X)^2${approxOrEqual(variance)}$, $\\sigma(X)=\\sqrt{Var(X)}\\approx ${sigma.toFixed(2)}$`,
+    "",
+    `d) Fair heisst $E(X)=0$, also Einsatz $=E(\\text{Auszahlung})=${payoutSum}=${money(fairStake)}$. Der faire Einsatz beträgt CHF ${money(fairStake)}.`
+  ].join("\n");
+  return [exercise, result];
+}
+
 // intro(size, oneIn) describes packing and defect rate; goodAcc/goodDat: "nur ..." in accusative / dative.
 const semester7Packages = [
   { intro: (s, n) => `In einer Fabrik werden Glühbirnen in Packungen zu ${s} Stück verpackt. Erfahrungsgemäss ist eine von ${n} Glühbirnen defekt.`, unit: "Packung", units: "Packungen", goodAcc: "funktionierende Glühbirnen", goodDat: "funktionierenden Glühbirnen", sizes: [4, 6, 8], buyers: "Kunden" },
@@ -913,6 +1027,7 @@ const semester7Exercises = [
   { id: "generate_bestimmtes_integral", topic: "Integralrechnung", label: "Bestimmtes Integral", generate: generateSemester7DefiniteIntegral },
   { id: "generate_unbestimmtes_integral", topic: "Integralrechnung", label: "Unbestimmtes Integral", generate: generateSemester7IndefiniteIntegral },
   { id: "erwartungswert_versicherung", topic: "Stochastik", label: "Erwartungswert einer Versicherung", generate: generateSemester7InsuranceExpectation },
+  { id: "gluecksspiel_erwartungswert", topic: "Stochastik", label: "Glücksspiel: Erwartungswert, Varianz, fairer Einsatz", generate: generateSemester7GameExpectation },
   { id: "binomial_verpackung", topic: "Stochastik", label: "Binomialverteilung: einwandfreie Packungen", generate: generateSemester7PackageBinomial },
   { id: "vektoren", topic: "Vektoralgebra", label: "Linearkombination von Vektoren", generate: generateSemester7VectorCombination },
   { id: "aufgabe_parallelogram", topic: "Vektoralgebra", label: "Parallelogramm", generate: generateSemester7Parallelogram },

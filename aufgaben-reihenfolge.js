@@ -202,6 +202,7 @@ const exerciseOrder = {
     "binomial_verpackung", // Binomialverteilung: einwandfreie Packungen
     "efron_wuerfel", // Efron-Würfel
     "erwartungswert_versicherung", // Erwartungswert einer Versicherung
+    "gluecksspiel_erwartungswert", // Glücksspiel: Erwartungswert, Varianz, fairer Einsatz
   ],
   "Ausbau Differentialrechnung": [
     "gebrochenrational_definitionsbereich", // Definitionsbereich und Nullstellen
