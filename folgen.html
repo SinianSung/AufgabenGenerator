@@ -10,6 +10,7 @@
   <script src="theme.js"></script>
   <script defer src="markdown.js"></script>
   <script defer src="folgen.js"></script>
+  <script defer src="vollbild.js"></script>
   <style>
     .sequence-controls .formula-control {
       flex: 1 1 320px;
@@ -114,9 +115,29 @@
       text-align: right;
     }
 
+    /* Vollbild: Grafik so gross, wie es die Fensterhöhe erlaubt (Grafik und Zahlengerade sind etwa
+       gleich hoch wie breit), die Tabelle daneben. */
+    #sequence-card.is-fullscreen .sequence-layout {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+
+    #sequence-card.is-fullscreen .sequence-figure {
+      max-width: min(100%, calc(100vh - 170px));
+    }
+
+    #sequence-card.is-fullscreen .sequence-formula-display {
+      text-align: center;
+    }
+
     @media (max-width: 760px) {
-      .sequence-layout {
+      .sequence-layout,
+      #sequence-card.is-fullscreen .sequence-layout {
         grid-template-columns: 1fr;
+      }
+
+      #sequence-card.is-fullscreen .sequence-figure {
+        max-width: 100%;
       }
     }
   </style>
@@ -185,7 +206,10 @@
       </div>
     </section>
 
-    <section class="output-card" aria-label="Glieder der Folge">
+    <section id="sequence-card" class="output-card fullscreen-target" aria-label="Glieder der Folge">
+      <div class="fullscreen-bar">
+        <button type="button" data-fullscreen-target="#sequence-card">Vollbild</button>
+      </div>
       <div>
         <p id="sequence-message" class="sequence-message" role="status" hidden></p>
         <div id="sequence-formula-display" class="sequence-formula-display"></div>

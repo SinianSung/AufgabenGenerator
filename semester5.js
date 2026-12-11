@@ -787,6 +787,319 @@ function generateSemester5MonotonicBounded() {
   return [exercise, solutions.join("\n\n")];
 }
 
+// --- Arithmetische und geometrische Folgen, Reihen --------------------------
+
+// Number as plain text with at most `digits` decimals (2.50 -> "2.5").
+function semester5Decimal(value, digits = 2) {
+  return String(Number(value.toFixed(digits)));
+}
+
+// Large numbers and amounts with Swiss thousands separators (1’234’567, 1’234.50).
+function semester5Grouped(value) {
+  return value.toLocaleString("de-CH", { maximumFractionDigits: 0 });
+}
+
+function semester5Money(value) {
+  return value.toLocaleString("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function semester5Parenthesized(value) {
+  return value < 0 ? `(${value})` : String(value);
+}
+
+// Sum of fractions [numerator, denominator], reduced.
+function semester5AddFractions(terms) {
+  return terms.reduce(([n1, d1], [n2, d2]) => {
+    const numerator = n1 * d2 + n2 * d1;
+    const denominator = d1 * d2;
+    const divisor = gcd(numerator, denominator) || 1;
+    return [numerator / divisor, denominator / divisor];
+  }, [0, 1]);
+}
+
+// "a+b-c+d": LaTeX terms joined with the right signs.
+function semester5JoinSigned(latexTerms) {
+  return latexTerms.reduce((text, term, index) => {
+    if (index === 0) return term;
+    return term.startsWith("-") ? `${text}${term}` : `${text}+${term}`;
+  }, "");
+}
+
+// Two terms of an arithmetic sequence: d, a_1, explicit formula, one more term, index of a value.
+function generateSemester5ArithmeticTwoTermsItem() {
+  const a1 = randomInt(-10, 20);
+  const d = randomNonzero(-6, 8);
+  const m = randomInt(2, 6);
+  const k = m + randomInt(3, 9);
+  const term = (n) => a1 + (n - 1) * d;
+  const target = randomInt(30, 80);
+  let index = randomInt(15, 60);
+  if (index === target || index === m || index === k) index += 1;
+  const explicit = semester5LinearInN(d, a1 - d);
+
+  const question = `$a_{${m}}=${term(m)}$ und $a_{${k}}=${term(k)}$; gesucht: $a_{${target}}$ und das Glied mit dem Wert $${term(index)}$`;
+  const solution = [
+    `$d=\\frac{a_{${k}}-a_{${m}}}{${k}-${m}}=\\frac{${term(k)}-${semester5Parenthesized(term(m))}}{${k - m}}=${d}$`,
+    `$a_1=a_{${m}}-${m - 1}\\cdot d=${term(m)}-${m - 1}\\cdot ${semester5Parenthesized(d)}=${a1}$`,
+    `$a_n=a_1+(n-1)\\cdot d=${explicit}$`,
+    `$a_{${target}}=${term(target)}$`,
+    `$${explicit}=${term(index)}\\ \\Rightarrow\\ n=${index}$, also ist $a_{${index}}=${term(index)}$.`
+  ].join("\n");
+  return [question, solution];
+}
+
+function semester5GeometricExplicit(first, q, plainBase) {
+  const factor = first === 1 ? "" : first === -1 ? "-" : `${first}\\cdot `;
+  return `${factor}${plainBase ? q : `\\left(${q}\\right)`}^{n-1}`;
+}
+
+// Two terms of a geometric sequence: q (two solutions if the index gap is even), a_1, explicit formula, one more term.
+function generateSemester5GeometricTwoTermsItem() {
+  const [p, r] = pick([[2, 1], [3, 1], [-2, 1], [-3, 1], [1, 2], [-1, 2], [1, 3], [3, 2], [2, 3]]);
+  const m = randomInt(2, 3);
+  const k = m + pick([2, 3]);
+  const c = pick([1, 2, 3]) * pick([1, 1, -1]);
+  // a_1 = c·r^(k-1) makes all terms up to a_k integers.
+  const a1 = c * r ** (k - 1);
+  const am = (a1 * p ** (m - 1)) / r ** (m - 1);
+  const ak = (a1 * p ** (k - 1)) / r ** (k - 1);
+  const gap = k - m;
+  const target = k + 2;
+  const candidates = gap % 2 === 0 ? [Math.abs(p), -Math.abs(p)] : [p];
+
+  const qText = candidates.map((value) => `$q=${semester5SignedFraction(value, r)}$`).join(" oder ");
+  const lines = [`$q^{${gap}}=\\frac{a_{${k}}}{a_{${m}}}=\\frac{${ak}}{${am}}=${semester5SignedFraction(ak, am)}$, also ${qText}`];
+  for (const value of candidates) {
+    const first = Math.round((am * r ** (m - 1)) / value ** (m - 1));
+    const q = semester5SignedFraction(value, r);
+    const firstStep = m === 2 ? "a_1=\\frac{a_2}{q}" : `a_1=\\frac{a_{${m}}}{q^{${m - 1}}}`;
+    const termValue = semester5SignedFraction(first * value ** (target - 1), r ** (target - 1));
+    const prefix = candidates.length > 1 ? `Für $q=${q}$: ` : "";
+    lines.push(`${prefix}$${firstStep}=${first}$, $a_n=${semester5GeometricExplicit(first, q, value > 0 && r === 1)}$, $a_{${target}}=${termValue}$`);
+  }
+  return [`$a_{${m}}=${am}$ und $a_{${k}}=${ak}$; gesucht: $a_{${target}}$`, lines.join("\n")];
+}
+
+// Sum notation -> written out and evaluated.
+function generateSemester5EvaluateSumItem() {
+  const linearA = randomInt(2, 5);
+  const linearB = randomNonzero(-3, 3);
+  const base = pick([2, 3]);
+  const types = [
+    { latex: "(2k-1)", value: (k) => [2 * k - 1, 1] },
+    { latex: `(${semester5LinearInN(linearA, linearB).replace(/n/g, "k")})`, value: (k) => [linearA * k + linearB, 1] },
+    { latex: "k^2", value: (k) => [k * k, 1] },
+    { latex: `${base}^k`, value: (k) => [base ** k, 1] },
+    { latex: "(-1)^k\\cdot k", value: (k) => [(-1) ** k * k, 1] },
+    { latex: "k\\cdot(k+1)", value: (k) => [k * (k + 1), 1] },
+    { latex: "\\frac{1}{k}", value: (k) => [1, k], start: [1, 2] }
+  ];
+  const type = pick(types);
+  const start = pick(type.start || [0, 1, 1, 2]);
+  const end = start + randomInt(3, 4);
+  const values = Array.from({ length: end - start + 1 }, (_, index) => type.value(start + index));
+  const [numerator, denominator] = semester5AddFractions(values);
+  const sum = `\\displaystyle\\sum_{k=${start}}^{${end}}${type.latex}`;
+  const written = semester5JoinSigned(values.map(([n, d]) => semester5SignedFraction(n, d)));
+  return [`$${sum}$`, `$${sum}=${written}=${semester5SignedFraction(numerator, denominator)}$`];
+}
+
+// Written-out sum -> sum notation.
+function generateSemester5WriteSumItem() {
+  const type = pick(["arithmetic", "squares", "powers", "reciprocals", "halves", "alternating"]);
+  let start;
+  let end;
+  let general;
+  let term;
+  if (type === "arithmetic") {
+    const a = randomInt(1, 9);
+    const d = randomInt(2, 7);
+    start = 1;
+    end = randomInt(8, 20);
+    const linear = semester5LinearInN(d, a - d).replace(/n/g, "k");
+    general = a - d === 0 ? linear : `(${linear})`;
+    term = (k) => String(a + (k - 1) * d);
+  } else if (type === "squares") {
+    start = randomInt(1, 3);
+    end = start + randomInt(6, 9);
+    general = "k^2";
+    term = (k) => String(k * k);
+  } else if (type === "powers") {
+    const base = pick([2, 3]);
+    start = pick([0, 1]);
+    end = start + (base === 2 ? randomInt(6, 8) : randomInt(5, 6));
+    general = `${base}^k`;
+    term = (k) => String(base ** k);
+  } else if (type === "reciprocals") {
+    start = pick([1, 2]);
+    end = randomInt(10, 30);
+    general = "\\frac{1}{k}";
+    term = (k) => semester5Fraction(1, k);
+  } else if (type === "halves") {
+    start = 0;
+    end = randomInt(5, 8);
+    general = "\\left(\\frac{1}{2}\\right)^k";
+    term = (k) => semester5Fraction(1, 2 ** k);
+  } else {
+    start = 1;
+    end = randomInt(8, 20);
+    general = "(-1)^{k+1}\\cdot k";
+    term = (k) => String((-1) ** (k + 1) * k);
+  }
+  const first = semester5JoinSigned(Array.from({ length: 4 }, (_, index) => term(start + index)));
+  const last = term(end);
+  const written = `${first}+\\ldots${last.startsWith("-") ? "" : "+"}${last}`;
+  return [`$\\displaystyle ${written}$`, `$\\displaystyle ${written}=\\sum_{k=${start}}^{${end}}${general}$`];
+}
+
+// Arithmetic series in context.
+function generateSemester5ArithmeticSeriesApplication() {
+  const context = pick(["theater", "pipes", "multiples", "training", "savings"]);
+  if (context === "theater") {
+    const first = randomInt(12, 24);
+    const d = pick([1, 2, 2, 3]);
+    const n = randomInt(15, 30);
+    const last = first + (n - 1) * d;
+    return [
+      `In einem Theater hat die erste Reihe ${first} Plätze. Jede weitere Reihe hat ${d === 1 ? "einen Platz" : `${d} Plätze`} mehr als die Reihe davor. Insgesamt gibt es ${n} Reihen.\na) Wie viele Plätze hat die letzte Reihe?\nb) Wie viele Plätze hat das Theater insgesamt?`,
+      `Die Platzzahlen bilden eine arithmetische Folge mit $a_1=${first}$ und $d=${d}$.\na) $a_{${n}}=a_1+${n - 1}\\cdot d=${first}+${n - 1}\\cdot ${d}=${last}$ Plätze\nb) $s_{${n}}=\\frac{${n}}{2}\\cdot(a_1+a_{${n}})=\\frac{${n}}{2}\\cdot(${first}+${last})=${(n * (first + last)) / 2}$ Plätze`
+    ];
+  }
+  if (context === "pipes") {
+    const bottom = randomInt(12, 25);
+    const top = randomInt(2, 8);
+    const n = bottom - top + 1;
+    return [
+      `Rohre werden so gestapelt, dass jede Lage ein Rohr weniger enthält als die Lage darunter. Die unterste Lage besteht aus ${bottom} Rohren, die oberste aus ${top} Rohren.\na) Aus wie vielen Lagen besteht der Stapel?\nb) Wie viele Rohre sind es insgesamt?`,
+      `Von oben nach unten bilden die Lagen eine arithmetische Folge mit $a_1=${top}$ und $d=1$.\na) $${top}+(n-1)\\cdot 1=${bottom}\\ \\Rightarrow\\ n=${n}$ Lagen\nb) $s_{${n}}=\\frac{${n}}{2}\\cdot(${top}+${bottom})=${(n * (top + bottom)) / 2}$ Rohre`
+    ];
+  }
+  if (context === "multiples") {
+    const k = randomInt(3, 13);
+    let lower = randomInt(50, 200);
+    let upper = lower + randomInt(300, 900);
+    if (lower % k === 0) lower += 1;
+    if (upper % k === 0) upper -= 1;
+    const first = Math.ceil(lower / k) * k;
+    const last = Math.floor(upper / k) * k;
+    const n = (last - first) / k + 1;
+    return [
+      `Berechnen Sie die Summe aller natürlichen Zahlen zwischen ${lower} und ${upper}, die durch ${k} teilbar sind.`,
+      `Die Zahlen $${first}, ${first + k}, ${first + 2 * k}, \\ldots, ${last}$ bilden eine arithmetische Folge mit $a_1=${first}$ und $d=${k}$.\nAnzahl: $${first}+(n-1)\\cdot ${k}=${last}\\ \\Rightarrow\\ n=${n}$\nSumme: $s_{${n}}=\\frac{${n}}{2}\\cdot(${first}+${last})=${semester5Grouped((n * (first + last)) / 2)}$`
+    ];
+  }
+  if (context === "training") {
+    const first = pick([2, 3, 4, 5]);
+    const d = pick([0.5, 1]);
+    const day = 15;
+    const goal = randomInt(10, 30) * 10;
+    const dayValue = first + (day - 1) * d;
+    const total = (day * (first + dayValue)) / 2;
+    let n = 1;
+    while ((n * (2 * first + (n - 1) * d)) / 2 <= goal) n += 1;
+    // n/2·(2a_1 + (n-1)d) > goal  <=>  d·n^2 + (2a_1 - d)·n - 2·goal > 0
+    const root = (-(2 * first - d) + Math.sqrt((2 * first - d) ** 2 + 8 * d * goal)) / (2 * d);
+    return [
+      `Eine Läuferin bereitet sich auf einen Marathon vor. Am ersten Tag läuft sie ${first} km, an jedem weiteren Tag ${semester5Decimal(d)} km mehr als am Vortag.\na) Wie weit läuft sie am ${day}. Tag?\nb) Wie viele Kilometer legt sie in den ersten ${day} Tagen insgesamt zurück?\nc) Nach wie vielen Tagen hat sie insgesamt mehr als ${goal} km zurückgelegt?`,
+      `Arithmetische Folge mit $a_1=${first}$ und $d=${semester5Decimal(d)}$.\na) $a_{${day}}=${first}+${day - 1}\\cdot ${semester5Decimal(d)}=${semester5Decimal(dayValue)}\\ \\text{km}$\nb) $s_{${day}}=\\frac{${day}}{2}\\cdot(${first}+${semester5Decimal(dayValue)})=${semester5Decimal(total)}\\ \\text{km}$\nc) $\\frac{n}{2}\\cdot(2\\cdot ${first}+(n-1)\\cdot ${semester5Decimal(d)})>${goal}\\ \\Leftrightarrow\\ ${formatPolynomial([d, 2 * first - d, -2 * goal], "n")}>0$, positive Lösung der Gleichung: $n\\approx ${semester5Decimal(root)}$\nNach ${n} Tagen hat sie insgesamt mehr als ${goal} km zurückgelegt.`
+    ];
+  }
+  const first = pick([1, 2, 5]);
+  const d = pick([0.5, 1]);
+  const weeks = 52;
+  const lastValue = first + (weeks - 1) * d;
+  return [
+    `Ein Kind legt in der ersten Woche CHF ${semester5Money(first)} ins Sparschwein, in jeder weiteren Woche CHF ${semester5Money(d)} mehr als in der Woche davor.\na) Wie viel legt es in der ${weeks}. Woche hinein?\nb) Wie viel Geld ist nach ${weeks} Wochen im Sparschwein?`,
+    `Arithmetische Folge mit $a_1=${first}$ und $d=${semester5Decimal(d)}$.\na) $a_{${weeks}}=${first}+${weeks - 1}\\cdot ${semester5Decimal(d)}=${semester5Decimal(lastValue)}$, also CHF ${semester5Money(lastValue)}\nb) $s_{${weeks}}=\\frac{${weeks}}{2}\\cdot(${first}+${semester5Decimal(lastValue)})=${semester5Decimal((weeks * (first + lastValue)) / 2)}$, also CHF ${semester5Money((weeks * (first + lastValue)) / 2)}`
+  ];
+}
+
+// Geometric series in context.
+function generateSemester5GeometricSeriesApplication() {
+  const context = pick(["rumour", "savings", "training"]);
+  if (context === "rumour") {
+    const k = pick([2, 3, 4]);
+    const hours = randomInt(5, 8);
+    const population = 9000000;
+    const known = (n) => (k ** (n + 1) - 1) / (k - 1);
+    let n = 1;
+    while (known(n) <= population) n += 1;
+    return [
+      `Eine Person erfährt ein Gerücht und erzählt es in der ersten Stunde ${k} Personen. In jeder weiteren Stunde erzählt jede Person, die es in der Stunde davor erfahren hat, es ${k} neuen Personen.\na) Wie viele Personen erfahren das Gerücht in der ${hours}. Stunde neu?\nb) Wie viele Personen kennen das Gerücht nach ${hours} Stunden insgesamt (mit der ersten Person)?\nc) Nach wie vielen Stunden würden es theoretisch mehr als 9 Millionen Personen kennen (etwa die Bevölkerung der Schweiz)?`,
+      `a) $${k}^{${hours}}=${semester5Grouped(k ** hours)}$ Personen\nb) $1+${k}+${k}^2+\\ldots+${k}^{${hours}}=\\frac{${k}^{${hours + 1}}-1}{${k}-1}=${semester5Grouped(known(hours))}$ Personen\nc) $\\frac{${k}^{n+1}-1}{${k - 1}}>${semester5Grouped(population)}\\ \\Rightarrow\\ n+1>\\frac{\\log(${semester5Grouped(population * (k - 1) + 1)})}{\\log(${k})}\\approx ${semester5Decimal(Math.log(population * (k - 1) + 1) / Math.log(k))}$\nNach ${n} Stunden (dann kennen es $${semester5Grouped(known(n))}$ Personen).`
+    ];
+  }
+  if (context === "savings") {
+    const deposit = pick([1000, 1200, 2000, 2400, 3000, 5000]);
+    const rate = pick([1, 1.5, 2, 2.5, 3]);
+    const years = randomInt(10, 25);
+    const q = 1 + rate / 100;
+    const balance = (deposit * q * (q ** years - 1)) / (q - 1);
+    const qText = semester5Decimal(q, 4);
+    return [
+      `Jemand zahlt jeweils zu Beginn eines Jahres CHF ${semester5Money(deposit)} auf ein Sparkonto ein. Das Guthaben wird jährlich mit ${semester5Decimal(rate)} % verzinst.\na) Wie gross ist das Guthaben am Ende des ${years}. Jahres?\nb) Wie viel davon sind Zinsen?`,
+      `Mit $q=${qText}$ wächst die erste Einzahlung ${years} Jahre lang, die letzte ein Jahr lang:\na) $${deposit}\\cdot q+${deposit}\\cdot q^2+\\ldots+${deposit}\\cdot q^{${years}}=${deposit}\\cdot q\\cdot\\frac{q^{${years}}-1}{q-1}\\approx ${semester5Decimal(balance)}$, also CHF ${semester5Money(balance)}\nb) Einbezahlt wurden $${years}\\cdot ${deposit}=${years * deposit}$, die Zinsen betragen also CHF ${semester5Money(balance - years * deposit)}.`
+    ];
+  }
+  const first = pick([3, 4, 5]);
+  const rate = pick([5, 8, 10]);
+  const days = 10;
+  const limit = pick([12, 15, 20]);
+  const q = 1 + rate / 100;
+  const qText = semester5Decimal(q, 2);
+  let n = 1;
+  while (first * q ** (n - 1) <= limit) n += 1;
+  return [
+    `Ein Velofahrer fährt am ersten Trainingstag ${first} km und steigert seine Tagesstrecke danach jeden Tag um ${rate} %.\na) Wie weit fährt er am ${days}. Tag?\nb) Wie viele Kilometer fährt er in den ersten ${days} Tagen insgesamt?\nc) An welchem Tag fährt er zum ersten Mal mehr als ${limit} km?`,
+    `Geometrische Folge mit $a_1=${first}$ und $q=${qText}$.\na) $a_{${days}}=${first}\\cdot ${qText}^{${days - 1}}\\approx ${semester5Decimal(first * q ** (days - 1))}\\ \\text{km}$\nb) $s_{${days}}=${first}\\cdot\\frac{${qText}^{${days}}-1}{${qText}-1}\\approx ${semester5Decimal((first * (q ** days - 1)) / (q - 1))}\\ \\text{km}$\nc) $${first}\\cdot ${qText}^{n-1}>${limit}\\ \\Rightarrow\\ n-1>\\frac{\\log(${semester5Fraction(limit, first)})}{\\log(${qText})}\\approx ${semester5Decimal(Math.log(limit / first) / Math.log(q))}$\nAm ${n}. Tag.`
+  ];
+}
+
+// Infinite geometric series: converges (|q| < 1) or not; value if it converges.
+function generateSemester5InfiniteSeriesItem() {
+  const divergent = Math.random() < 0.25;
+  const [p, r] = divergent
+    ? pick([[2, 1], [-1, 1], [3, 2], [-3, 2], [-2, 1], [4, 3]])
+    : pick([[1, 2], [-1, 2], [1, 3], [-1, 3], [2, 3], [-2, 3], [3, 4], [1, 4], [-3, 4]]);
+  // a_1 = c·r^3 makes the first four terms integers.
+  const first = pick([1, 2, 3]) * r ** 3 * pick([1, 1, 1, -1]);
+  const terms = [0, 1, 2, 3].map((index) => (first * p ** index) / r ** index);
+  const series = `${semester5JoinSigned(terms.map(String))}+\\ldots`;
+  const q = semester5SignedFraction(p, r);
+  if (divergent) {
+    return [`$${series}$`, `$q=\\frac{a_2}{a_1}=${q}$, $|q|\\ge 1$: Die Reihe divergiert, sie hat keinen Wert.`];
+  }
+  const qInBrackets = p < 0 ? `\\left(${q}\\right)` : q;
+  return [
+    `$${series}$`,
+    `$q=\\frac{a_2}{a_1}=${q}$, $|q|<1$: Die Reihe konvergiert.\n$s=\\frac{a_1}{1-q}=\\frac{${first}}{1-${qInBrackets}}=${semester5SignedFraction(first * r, r - p)}$`
+  ];
+}
+
+// Bouncing ball: height after some bounces, distance, total distance (infinite series), when below 1 cm.
+function generateSemester5BouncingBall() {
+  const height = pick([1, 1.5, 2, 2.5, 3]);
+  const percent = pick([60, 70, 75, 80, 90]);
+  const q = percent / 100;
+  const bounce = randomInt(3, 6);
+  const hText = semester5Decimal(height);
+  const qText = semester5Decimal(q);
+  const heightAfter = height * q ** bounce;
+  const distanceUntil = height + (2 * height * q * (1 - q ** (bounce - 1))) / (1 - q);
+  const total = height + (2 * height * q) / (1 - q);
+  let n = 1;
+  while (height * q ** n >= 0.01) n += 1;
+  return [
+    `Ein Ball fällt aus ${hText} m Höhe auf den Boden. Nach jedem Aufprall springt er auf ${percent} % der vorherigen Höhe zurück.\na) Wie hoch springt der Ball nach dem ${bounce}. Aufprall?\nb) Welche Strecke hat der Ball bis zum ${bounce}. Aufprall insgesamt zurückgelegt?\nc) Welche Strecke legt der Ball theoretisch insgesamt zurück, bis er liegen bleibt?\nd) Nach dem wievielten Aufprall springt der Ball zum ersten Mal weniger als 1 cm hoch?`,
+    [
+      `a) $${hText}\\cdot ${qText}^{${bounce}}\\approx ${semester5Decimal(heightAfter, 3)}\\ \\text{m}$`,
+      `b) Jede Sprunghöhe wird zweimal durchlaufen (hinauf und hinunter): $${hText}+2\\cdot(${hText}\\cdot ${qText}+\\ldots+${hText}\\cdot ${qText}^{${bounce - 1}})=${hText}+2\\cdot ${hText}\\cdot ${qText}\\cdot\\frac{1-${qText}^{${bounce - 1}}}{1-${qText}}\\approx ${semester5Decimal(distanceUntil, 3)}\\ \\text{m}$`,
+      `c) Unendliche geometrische Reihe: $${hText}+2\\cdot\\frac{${hText}\\cdot ${qText}}{1-${qText}}=${semester5Decimal(total, 3)}\\ \\text{m}$`,
+      `d) $${hText}\\cdot ${qText}^n<0.01\\ \\Rightarrow\\ n>\\frac{\\log\\left(\\frac{0.01}{${hText}}\\right)}{\\log(${qText})}\\approx ${semester5Decimal(Math.log(0.01 / height) / Math.log(q))}$, also nach dem ${n}. Aufprall.`
+    ].join("\n")
+  ];
+}
+
 const semester5Exercises = [
   { id: "zerstauber", topic: "Stereometrie", label: "Tröpfchen im Zerstäuber", generate: generateSemester5Atomizer },
   { id: "gartenweg", topic: "Stereometrie", label: "Kies für einen Gartenweg", generate: generateSemester5GardenPath },
@@ -807,5 +1120,13 @@ const semester5Exercises = [
   { id: "folgen_glieder_grafisch", topic: "Folgen und Reihen", label: "Glieder berechnen, grafisch darstellen, Verhalten für grosse n", generate: generateSemester5SequenceTerms },
   { id: "folgen_rekursiv_glieder", topic: "Folgen und Reihen", label: "Rekursive Folge: Glieder berechnen, explizite Darstellung", generate: generateSemester5RecursiveSequenceTerms },
   { id: "folgen_monotonie_schranken", topic: "Folgen und Reihen", label: "Monotonie und Beschränktheit", generate: generateSemester5MonotonicBounded },
+  { id: "folgen_arithmetisch_zwei_glieder", topic: "Folgen und Reihen", label: "Arithmetische Folge aus zwei Gliedern", generate: multiQuestion(generateSemester5ArithmeticTwoTermsItem, "Von einer arithmetischen Folge sind zwei Glieder gegeben. Bestimmen Sie die Differenz $d$, das erste Glied $a_1$ und die explizite Darstellung $a_n$. Berechnen Sie das gesuchte Glied und bestimmen Sie, das wievielte Glied den angegebenen Wert hat.", 3) },
+  { id: "folgen_geometrisch_zwei_glieder", topic: "Folgen und Reihen", label: "Geometrische Folge aus zwei Gliedern", generate: multiQuestion(generateSemester5GeometricTwoTermsItem, "Von einer geometrischen Folge sind zwei Glieder gegeben. Bestimmen Sie den Quotienten $q$, das erste Glied $a_1$, die explizite Darstellung $a_n$ und das gesuchte Glied. Geben Sie alle Lösungen an.", 3) },
+  { id: "reihen_summenzeichen_berechnen", topic: "Folgen und Reihen", label: "Summenzeichen: ausschreiben und berechnen", generate: multiQuestion(generateSemester5EvaluateSumItem, "Schreiben Sie die Summe aus und berechnen Sie ihren Wert.", 4) },
+  { id: "reihen_summenzeichen_schreiben", topic: "Folgen und Reihen", label: "Summenzeichen: Summe kurz schreiben", generate: multiQuestion(generateSemester5WriteSumItem, "Schreiben Sie die Summe mit dem Summenzeichen. (Es gibt jeweils mehrere richtige Darstellungen, z. B. mit verschobenem Index.)", 4) },
+  { id: "reihen_arithmetisch_anwendung", topic: "Folgen und Reihen", label: "Arithmetische Reihe (Anwendung)", generate: generateSemester5ArithmeticSeriesApplication },
+  { id: "reihen_geometrisch_anwendung", topic: "Folgen und Reihen", label: "Geometrische Reihe (Anwendung)", generate: generateSemester5GeometricSeriesApplication },
+  { id: "reihen_unendlich_geometrisch", topic: "Folgen und Reihen", label: "Unendliche geometrische Reihe", generate: multiQuestion(generateSemester5InfiniteSeriesItem, "Untersuchen Sie, ob die unendliche geometrische Reihe konvergiert, und berechnen Sie gegebenenfalls ihren Wert.", 4) },
+  { id: "reihen_springender_ball", topic: "Folgen und Reihen", label: "Springender Ball (unendliche geometrische Reihe)", generate: generateSemester5BouncingBall },
   { id: "folgen_darstellung", topic: "Folgen und Reihen", label: "Rekursive und explizite Darstellung", generate: multiQuestion(generateSemester5SequenceRepresentation, "Bestimmen Sie je eine rekursive und eine explizite Darstellung zu der Folge.", 5) }
 ];

@@ -1112,6 +1112,14 @@ class LatexParser {
       else superscript = script;
     }
 
+    // Limits of a sum sign go below and above it (beside it in small inline formulas, via movablelimits).
+    if (base.localName === "mo" && base.textContent === "∑" && (subscript || superscript)) {
+      const combined = mathElement(subscript && superscript ? "munderover" : subscript ? "munder" : "mover");
+      combined.append(base);
+      if (subscript) combined.append(subscript);
+      if (superscript) combined.append(superscript);
+      return combined;
+    }
     if (subscript && superscript) {
       const combined = mathElement("msubsup");
       combined.append(base, subscript, superscript);

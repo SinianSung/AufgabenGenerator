@@ -151,6 +151,14 @@ const exerciseOrder = {
     "folgen_monotonie_schranken", // Monotonie und Beschränktheit
     "folgen_rekursiv_glieder", // Rekursive Folge: Glieder berechnen, explizite Darstellung
     "folgen_darstellung", // Rekursive und explizite Darstellung
+    "folgen_arithmetisch_zwei_glieder", // Arithmetische Folge aus zwei Gliedern
+    "folgen_geometrisch_zwei_glieder", // Geometrische Folge aus zwei Gliedern
+    "reihen_summenzeichen_berechnen", // Summenzeichen: ausschreiben und berechnen
+    "reihen_summenzeichen_schreiben", // Summenzeichen: Summe kurz schreiben
+    "reihen_arithmetisch_anwendung", // Arithmetische Reihe (Anwendung)
+    "reihen_geometrisch_anwendung", // Geometrische Reihe (Anwendung)
+    "reihen_unendlich_geometrisch", // Unendliche geometrische Reihe
+    "reihen_springender_ball", // Springender Ball (unendliche geometrische Reihe)
   ],
   "Grundlagen Differentialrechnungen": [
     "steigung_bestimmen", // Stellen mit gegebener Steigung

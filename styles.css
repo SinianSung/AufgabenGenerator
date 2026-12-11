@@ -625,6 +625,55 @@ input[type="number"]:focus-visible {
   margin: 16px auto;
 }
 
+/* Visualisierungen im Vollbild (vollbild.js): Knopf oben rechts in der Karte. */
+.fullscreen-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
+.fullscreen-bar button {
+  min-height: 36px;
+  padding: 0 14px;
+}
+
+.fullscreen-target.is-fullscreen {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding: 12px 16px;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.fullscreen-target.is-pseudo-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+/* No page scrolling behind the window-filling view. */
+.has-pseudo-fullscreen,
+.has-pseudo-fullscreen body {
+  overflow: hidden;
+}
+
+/* A 3D scene fills all the remaining space (the drawing stays undistorted and centred). */
+.fullscreen-target.is-fullscreen .fullscreen-fill {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
+
 .sequence-figure {
   max-width: 440px;
   margin: 12px auto 16px;

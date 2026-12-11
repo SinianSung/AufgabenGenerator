@@ -10,6 +10,7 @@
   <script src="theme.js"></script>
   <script defer src="markdown.js"></script>
   <script defer src="vektor3d.js"></script>
+  <script defer src="vollbild.js"></script>
   <style>
     .vector-controls .control-row {
       align-items: start;
@@ -249,8 +250,11 @@
       </div>
     </section>
 
-    <section class="output-card vector-layout" aria-label="Darstellung">
-      <svg id="vector-scene" class="vector-scene" role="img" tabindex="0"
+    <section id="vector-card" class="output-card vector-layout fullscreen-target" aria-label="Darstellung">
+      <div class="fullscreen-bar">
+        <button type="button" data-fullscreen-target="#vector-card">Vollbild</button>
+      </div>
+      <svg id="vector-scene" class="vector-scene fullscreen-fill" role="img" tabindex="0"
         aria-label="Quader ABCDEFGH im Koordinatensystem mit eingezeichneten Vektoren"></svg>
       <p class="scene-hint">Ziehen mit der Maus oder dem Finger dreht den Quader. Pfeiltasten gehen auch, wenn die
         Grafik ausgewählt ist.</p>

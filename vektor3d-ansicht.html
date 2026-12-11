@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
   <script defer src="vektor3d.js"></script>
+  <script defer src="vollbild.js"></script>
   <style>
     .viewer-controls {
       display: flex;
@@ -80,8 +81,11 @@
       <button id="reset-view" type="button">Ansicht zurücksetzen</button>
     </section>
 
-    <section class="output-card viewer-card" aria-label="Quader">
-      <svg id="viewer-scene" class="viewer-scene" role="img" tabindex="0"
+    <section id="viewer-card" class="output-card viewer-card fullscreen-target" aria-label="Quader">
+      <div class="fullscreen-bar">
+        <button type="button" data-fullscreen-target="#viewer-card">Vollbild</button>
+      </div>
+      <svg id="viewer-scene" class="viewer-scene fullscreen-fill" role="img" tabindex="0"
         aria-label="Drehbarer Quader ABCDEFGH im Koordinatensystem mit eingezeichneten Vektoren"></svg>
     </section>
   </main>
