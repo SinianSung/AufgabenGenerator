@@ -559,6 +559,21 @@ input[type="number"]:focus-visible {
   margin: 16px auto;
 }
 
+/* Quader mit Vektoren (vektor3d.js) und Link zur drehbaren 3D-Ansicht */
+.box-vector-figure {
+  max-width: 520px;
+  margin: 16px auto;
+}
+
+.box-vector-figure .coordinate-plane {
+  margin-bottom: 6px;
+}
+
+.box-vector-figure figcaption {
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 .markdown-source {
   margin-top: 16px;
   border-top: 1px solid #e6ebf2;

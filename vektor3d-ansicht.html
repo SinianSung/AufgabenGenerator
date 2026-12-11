@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quader in 3D</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+  <script defer src="vektor3d.js"></script>
+  <style>
+    .viewer-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .viewer-controls select {
+      width: auto;
+    }
+
+    .viewer-controls .checkbox-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .viewer-controls .checkbox-control label {
+      margin: 0;
+      font-weight: 400;
+    }
+
+    .viewer-card {
+      padding: 20px;
+    }
+
+    .viewer-scene {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      border: 1px solid #dce4ef;
+      border-radius: 8px;
+      background: #fff;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .viewer-scene.dragging {
+      cursor: grabbing;
+    }
+
+    .viewer-scene:focus-visible {
+      outline: 3px solid #235db5;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Mathematik · 3D-Ansicht</p>
+      <h1>Quader in 3D</h1>
+      <p id="viewer-message" class="intro" role="status"></p>
+    </header>
+
+    <section class="controls viewer-controls" aria-label="Ansicht">
+      <select id="view-mode" aria-label="Darstellung">
+        <option value="rotate">Drehbar</option>
+        <option value="oblique">Schrägbild</option>
+      </select>
+      <div class="checkbox-control">
+        <input id="show-axes" type="checkbox" checked>
+        <label for="show-axes">Achsen</label>
+      </div>
+      <button id="reset-view" type="button">Ansicht zurücksetzen</button>
+    </section>
+
+    <section class="output-card viewer-card" aria-label="Quader">
+      <svg id="viewer-scene" class="viewer-scene" role="img" tabindex="0"
+        aria-label="Drehbarer Quader ABCDEFGH im Koordinatensystem mit eingezeichneten Vektoren"></svg>
+    </section>
+  </main>
+</body>
+
+</html>

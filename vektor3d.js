@@ -340,8 +340,11 @@ function renderVector3dScene(svg, scene) {
 
 // Grafik für die Aufgaben im Generator: Quader im Schrägbild mit Vektoren vom Punkt `startName`
 // zu den Punkten `endNames` (Namen wie "A", "M", "M_AB", "M_ABCD").
+// Darunter ein Link zur drehbaren 3D-Ansicht (ohne Lösungen).
 function createBoxVectorGraph(size, startName, endNames) {
   const points = vector3dNamedPoints(size);
+  const figure = document.createElement("figure");
+  figure.className = "box-vector-figure";
   const svg = document.createElementNS(vector3dSvgNamespace, "svg");
   svg.setAttribute("class", "coordinate-plane box-vector-graph");
   svg.setAttribute("role", "img");
@@ -354,8 +357,110 @@ function createBoxVectorGraph(size, startName, endNames) {
     showAxes: true,
     dashHidden: true
   });
-  return svg;
+  const caption = document.createElement("figcaption");
+  const link = document.createElement("a");
+  link.href = boxVectorViewerUrl(size, startName, endNames);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = "Szene in 3D ansehen und drehen";
+  caption.append(link);
+  figure.append(svg, caption);
+  return figure;
 }
+
+// Link zur drehbaren 3D-Ansicht derselben Szene (vektor3d-ansicht.html), absolut, damit er auch im PDF funktioniert
+function boxVectorViewerUrl(size, startName, endNames) {
+  const scene = [size.join(","), startName, ...endNames].join(";");
+  return new URL(`vektor3d-ansicht.html?szene=${encodeURIComponent(scene)}`, document.baseURI).href;
+}
+
+// Szene aus "4,6,2;A;G;M_BC" (Kantenlängen; Anfangspunkt; Endpunkte) lesen; null, wenn ungültig
+function parseBoxVectorScene(text) {
+  const [sizeText, startName, ...endNames] = String(text || "").split(";");
+  const size = (sizeText || "").split(",").map(Number);
+  if (size.length !== 3 || size.some((value) => !(value > 0 && value <= 50)) || endNames.length === 0) return null;
+  const points = vector3dNamedPoints(size);
+  if (![startName, ...endNames].every((name) => Object.hasOwn(points, name))) return null;
+  return {
+    size,
+    start: { name: startName, point: points[startName] },
+    ends: endNames.map((name) => ({ name, point: points[name] }))
+  };
+}
+
+// Drehen mit Maus, Finger oder Pfeiltasten. `view` wird verändert, danach `redraw()` aufgerufen.
+// Wer in einer anderen Darstellung zieht, wechselt in die drehbare Ansicht (`viewSelect` wird nachgeführt).
+function enableVector3dRotation(svg, view, viewSelect, redraw) {
+  let drag = null;
+  const rotateBy = (deltaAzimuth, deltaElevation) => {
+    if (view.mode !== "rotate") {
+      view.mode = "rotate";
+      if (viewSelect) viewSelect.value = "rotate";
+    }
+    view.azimuth = (view.azimuth + deltaAzimuth) % 360;
+    view.elevation = Math.max(-89, Math.min(89, view.elevation + deltaElevation));
+    redraw();
+  };
+  svg.addEventListener("pointerdown", (event) => {
+    drag = { x: event.clientX, y: event.clientY };
+    svg.setPointerCapture(event.pointerId);
+    svg.classList.add("dragging");
+  });
+  svg.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const deltaX = event.clientX - drag.x;
+    const deltaY = event.clientY - drag.y;
+    drag = { x: event.clientX, y: event.clientY };
+    rotateBy(-deltaX * 0.5, deltaY * 0.5);
+  });
+  const endDrag = () => {
+    drag = null;
+    svg.classList.remove("dragging");
+  };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("keydown", (event) => {
+    const steps = { ArrowLeft: [5, 0], ArrowRight: [-5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] };
+    if (!steps[event.key]) return;
+    event.preventDefault();
+    rotateBy(...steps[event.key]);
+  });
+}
+
+// Bedienung der Ansichtsseite vektor3d-ansicht.html: nur die Szene aus der Adresse, ohne Rechnung
+document.addEventListener("DOMContentLoaded", () => {
+  const svg = document.getElementById("viewer-scene");
+  if (!svg) return;
+  const scene = parseBoxVectorScene(new URLSearchParams(window.location.search).get("szene"));
+  const message = document.getElementById("viewer-message");
+  if (!scene) {
+    message.textContent = "Diese Adresse enthält keine gültige Szene. Bitte öffnen Sie den Link aus der Aufgabe.";
+    svg.hidden = true;
+    return;
+  }
+  const viewSelect = document.getElementById("view-mode");
+  const axesCheckbox = document.getElementById("show-axes");
+  const defaultView = { mode: "rotate", azimuth: 30, elevation: 20 };
+  const view = { ...defaultView };
+  const draw = () => renderVector3dScene(svg, { ...scene, view, showAxes: axesCheckbox.checked, dashHidden: true });
+
+  const [a, b, c] = scene.size;
+  message.textContent = `Quader ABCDEFGH mit den Kantenlängen AB = ${a}, AD = ${b} und AE = ${c}. `
+    + "Ziehen mit der Maus oder dem Finger dreht den Quader.";
+
+  viewSelect.addEventListener("change", () => {
+    view.mode = viewSelect.value;
+    draw();
+  });
+  axesCheckbox.addEventListener("change", draw);
+  document.getElementById("reset-view").addEventListener("click", () => {
+    Object.assign(view, defaultView);
+    viewSelect.value = view.mode;
+    draw();
+  });
+  enableVector3dRotation(svg, view, viewSelect, draw);
+  draw();
+});
 
 // ---------- Testseite ----------
 
@@ -558,42 +663,7 @@ document.addEventListener("DOMContentLoaded", () => {
     draw();
   });
 
-  // Drehen mit Maus oder Finger (wechselt in die drehbare Ansicht)
-  let drag = null;
-  const rotateBy = (deltaAzimuth, deltaElevation) => {
-    if (view.mode !== "rotate") {
-      view.mode = "rotate";
-      viewSelect.value = "rotate";
-    }
-    view.azimuth = (view.azimuth + deltaAzimuth) % 360;
-    view.elevation = Math.max(-89, Math.min(89, view.elevation + deltaElevation));
-    draw();
-  };
-  svg.addEventListener("pointerdown", (event) => {
-    drag = { x: event.clientX, y: event.clientY };
-    svg.setPointerCapture(event.pointerId);
-    svg.classList.add("dragging");
-  });
-  svg.addEventListener("pointermove", (event) => {
-    if (!drag) return;
-    const deltaX = event.clientX - drag.x;
-    const deltaY = event.clientY - drag.y;
-    drag = { x: event.clientX, y: event.clientY };
-    rotateBy(-deltaX * 0.5, deltaY * 0.5);
-  });
-  const endDrag = () => {
-    drag = null;
-    svg.classList.remove("dragging");
-  };
-  svg.addEventListener("pointerup", endDrag);
-  svg.addEventListener("pointercancel", endDrag);
-  // Drehen mit den Pfeiltasten, wenn die Grafik den Fokus hat
-  svg.addEventListener("keydown", (event) => {
-    const steps = { ArrowLeft: [5, 0], ArrowRight: [-5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] };
-    if (!steps[event.key]) return;
-    event.preventDefault();
-    rotateBy(...steps[event.key]);
-  });
+  enableVector3dRotation(svg, view, viewSelect, draw);
 
   pointControls[0].select.value = "A";
   pointControls[1].select.value = "G";
