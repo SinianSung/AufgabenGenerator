@@ -29,13 +29,8 @@
       font-weight: 700;
     }
 
-    .vector-controls .small-control {
-      width: 150px;
-      flex: none;
-    }
-
     .vector-controls .size-control {
-      width: 230px;
+      width: 200px;
       flex: none;
     }
 
@@ -56,7 +51,7 @@
     }
 
     .vector-controls .point-control {
-      width: 290px;
+      width: 220px;
       flex: none;
     }
 
@@ -110,11 +105,39 @@
       opacity: 0.5;
     }
 
-    .button-row {
+    /* Anfangspunkt, Endpunkt 1 und Endpunkt 2 nebeneinander */
+    .vector-controls .end-points {
       display: flex;
-      gap: 8px;
       flex-wrap: wrap;
-      margin-top: 16px;
+      gap: 12px;
+      width: auto;
+    }
+
+    .end-points > * {
+      width: 220px;
+    }
+
+    .vector-controls .coordinate-inputs input {
+      padding: 0 6px;
+    }
+
+    /* Darstellungsoptionen und Knöpfe auf einer Zeile */
+    .options-row {
+      display: flex;
+      align-items: center;
+      gap: 8px 20px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #dce4ef;
+    }
+
+    .options-row button {
+      min-height: 38px;
+    }
+
+    [data-theme="dark"] .options-row {
+      border-top-color: #2c3a4e;
     }
 
     .vector-layout {
@@ -204,42 +227,42 @@
             <label>z <input id="start-z" type="number" step="0.5"></label>
           </div>
         </fieldset>
-        <fieldset class="point-control">
-          <legend>Endpunkt 1</legend>
-          <select id="end-select" aria-label="Endpunkt 1"></select>
-          <div class="coordinate-inputs">
-            <label>x <input id="end-x" type="number" step="0.5"></label>
-            <label>y <input id="end-y" type="number" step="0.5"></label>
-            <label>z <input id="end-z" type="number" step="0.5"></label>
-          </div>
-        </fieldset>
-        <div class="point-control">
-          <div class="checkbox-control second-vector-toggle">
-            <input id="second-vector" type="checkbox" checked>
-            <label for="second-vector">Endpunkt 2 (zweiter Vektor, Winkel)</label>
-          </div>
-          <fieldset id="end2-fieldset">
-            <legend class="visually-hidden">Endpunkt 2</legend>
-            <select id="end2-select" aria-label="Endpunkt 2"></select>
+        <div class="point-control end-points">
+          <fieldset>
+            <legend>Endpunkt 1</legend>
+            <select id="end-select" aria-label="Endpunkt 1"></select>
             <div class="coordinate-inputs">
-              <label>x <input id="end2-x" type="number" step="0.5"></label>
-              <label>y <input id="end2-y" type="number" step="0.5"></label>
-              <label>z <input id="end2-z" type="number" step="0.5"></label>
+              <label>x <input id="end-x" type="number" step="0.5"></label>
+              <label>y <input id="end-y" type="number" step="0.5"></label>
+              <label>z <input id="end-z" type="number" step="0.5"></label>
             </div>
           </fieldset>
-        </div>
-        <div class="small-control">
-          <div class="checkbox-control">
-            <input id="show-axes" type="checkbox" checked>
-            <label for="show-axes">Achsen</label>
-          </div>
-          <div class="checkbox-control">
-            <input id="dash-hidden" type="checkbox" checked>
-            <label for="dash-hidden">Verdeckte Kanten gestrichelt</label>
+          <div>
+            <div class="checkbox-control second-vector-toggle">
+              <input id="second-vector" type="checkbox" checked>
+              <label for="second-vector" title="Zweiter Vektor (für den Winkel)">Endpunkt 2</label>
+            </div>
+            <fieldset id="end2-fieldset">
+              <legend class="visually-hidden">Endpunkt 2</legend>
+              <select id="end2-select" aria-label="Endpunkt 2"></select>
+              <div class="coordinate-inputs">
+                <label>x <input id="end2-x" type="number" step="0.5"></label>
+                <label>y <input id="end2-y" type="number" step="0.5"></label>
+                <label>z <input id="end2-z" type="number" step="0.5"></label>
+              </div>
+            </fieldset>
           </div>
         </div>
       </div>
-      <div class="button-row">
+      <div class="options-row">
+        <div class="checkbox-control">
+          <input id="show-axes" type="checkbox" checked>
+          <label for="show-axes">Achsen</label>
+        </div>
+        <div class="checkbox-control">
+          <input id="dash-hidden" type="checkbox" checked>
+          <label for="dash-hidden">Verdeckte Kanten gestrichelt</label>
+        </div>
         <button id="random-points" type="button">Zufällige Punkte</button>
         <button id="reset-view" type="button">Ansicht zurücksetzen</button>
       </div>
