@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AufgabenGenerator – Vektoren im Quader (Test)</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+  <script defer src="markdown.js"></script>
+  <script defer src="vektor3d.js"></script>
+  <style>
+    .vector-controls .control-row {
+      align-items: start;
+    }
+
+    .vector-controls fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .vector-controls legend {
+      margin-bottom: 9px;
+      padding: 0;
+      font-weight: 700;
+    }
+
+    .vector-controls .small-control {
+      width: 150px;
+      flex: none;
+    }
+
+    .vector-controls .size-control {
+      width: 230px;
+      flex: none;
+    }
+
+    .size-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .vector-controls .size-inputs label {
+      margin: 0;
+      font-weight: 400;
+    }
+
+    .size-inputs span {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .vector-controls .point-control {
+      width: 290px;
+      flex: none;
+    }
+
+    .coordinate-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .vector-controls .coordinate-inputs label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin: 0;
+      font-weight: 400;
+      font-style: italic;
+    }
+
+    .checkbox-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+    }
+
+    .vector-controls .checkbox-control label {
+      margin: 0;
+      font-weight: 400;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .vector-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
+      gap: 20px;
+      align-items: start;
+      padding: 20px;
+    }
+
+    .vector-scene {
+      display: block;
+      width: 100%;
+      border: 1px solid #dce4ef;
+      border-radius: 8px;
+      background: #fff;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .vector-scene.dragging {
+      cursor: grabbing;
+    }
+
+    .vector-scene:focus-visible {
+      outline: 3px solid #235db5;
+      outline-offset: 2px;
+    }
+
+    .scene-hint {
+      margin: 8px 0 0;
+      color: #526075;
+      font-size: 0.9rem;
+    }
+
+    .vector-solution math {
+      font-size: 1.15rem;
+    }
+
+    @media (max-width: 760px) {
+      .vector-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="site-nav" aria-label="Hauptnavigation">
+    <a class="site-nav-brand" href="index.html">AufgabenGenerator</a>
+    <div class="site-nav-links">
+      <a href="index.html">Start</a>
+      <a href="generator.html">Individuell</a>
+      <a href="teacher.html">Ganze Klasse</a>
+      <a href="groups.html">Gruppen</a>
+    </div>
+  </nav>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Mathematik · Testseite</p>
+      <h1>Vektoren im Quader</h1>
+      <p class="intro">Wählen Sie zwei Punkte. Der Vektor vom ersten zum zweiten Punkt wird im Quader eingezeichnet
+        und berechnet.</p>
+    </header>
+
+    <section class="controls vector-controls" aria-label="Einstellungen">
+      <div class="control-row">
+        <fieldset class="size-control">
+          <legend>Kantenlängen</legend>
+          <div class="size-inputs">
+            <label><span><i>a</i> (x)</span>
+              <select id="size-a">
+                <option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option>
+              </select>
+            </label>
+            <label><span><i>b</i> (y)</span>
+              <select id="size-b">
+                <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option>
+              </select>
+            </label>
+            <label><span><i>c</i> (z)</span>
+              <select id="size-c">
+                <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset class="point-control">
+          <legend>Anfangspunkt</legend>
+          <select id="start-select" aria-label="Anfangspunkt"></select>
+          <div class="coordinate-inputs">
+            <label>x <input id="start-x" type="number" step="0.5"></label>
+            <label>y <input id="start-y" type="number" step="0.5"></label>
+            <label>z <input id="start-z" type="number" step="0.5"></label>
+          </div>
+        </fieldset>
+        <fieldset class="point-control">
+          <legend>Endpunkt</legend>
+          <select id="end-select" aria-label="Endpunkt"></select>
+          <div class="coordinate-inputs">
+            <label>x <input id="end-x" type="number" step="0.5"></label>
+            <label>y <input id="end-y" type="number" step="0.5"></label>
+            <label>z <input id="end-z" type="number" step="0.5"></label>
+          </div>
+        </fieldset>
+        <div class="small-control">
+          <label for="view-mode">Darstellung</label>
+          <select id="view-mode">
+            <option value="rotate">Drehbar</option>
+            <option value="oblique">Schrägbild</option>
+          </select>
+          <div class="checkbox-control">
+            <input id="show-axes" type="checkbox" checked>
+            <label for="show-axes">Achsen</label>
+          </div>
+          <div class="checkbox-control">
+            <input id="dash-hidden" type="checkbox" checked>
+            <label for="dash-hidden">Verdeckte Kanten gestrichelt</label>
+          </div>
+        </div>
+      </div>
+      <div class="button-row">
+        <button id="random-points" type="button">Zufällige Punkte</button>
+        <button id="reset-view" type="button">Ansicht zurücksetzen</button>
+      </div>
+    </section>
+
+    <section class="output-card vector-layout" aria-label="Darstellung und Rechnung">
+      <div>
+        <svg id="vector-scene" class="vector-scene" role="img" tabindex="0"
+          aria-label="Quader ABCDEFGH im Koordinatensystem mit eingezeichnetem Vektor"></svg>
+        <p class="scene-hint">Ziehen mit der Maus oder dem Finger dreht den Quader. Pfeiltasten gehen auch, wenn die
+          Grafik ausgewählt ist.</p>
+      </div>
+      <div id="vector-solution" class="vector-solution rendered-output" aria-live="polite"></div>
+    </section>
+  </main>
+</body>
+
+</html>

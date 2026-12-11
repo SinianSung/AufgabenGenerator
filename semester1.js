@@ -916,58 +916,73 @@ function semester1SimpleFraction() {
 }
 
 function semester1Streckungsaufgaben() {
-    // [Tier 1, Tier 2, Länge Tier 1 (cm), Gewicht Tier 1 (kg), Länge Tier 2 (cm), Bezeichnung der Länge]
-    // Tiernamen inkl. unbestimmtem Artikel im Nominativ, damit die Grammatik stimmt.
-    const animalPairs = [
-        ["eine Hauskatze", "ein Löwe", 25, 4.5, 100, "Schulterhöhe"],
-        ["ein Dackel", "ein Wolf", 30, 9, 80, "Schulterhöhe"],
-        ["ein Zwergkaninchen", "ein Feldhase", 20, 1.2, 50, "Rumpflänge"],
-        ["ein Wellensittich", "ein Graupapagei", 12, 0.04, 33, "Körperlänge"],
-        ["ein Zwergpinscher", "eine Deutsche Dogge", 25, 4, 80, "Schulterhöhe"],
-        ["ein Goldhamster", "ein Biber", 8, 0.12, 45, "Körperlänge"],
-        ["eine Maus", "eine Ratte", 4, 0.025, 25, "Körperlänge"],
-        ["eine Zwergziege", "eine Hausziege", 40, 20, 70, "Schulterhöhe"],
-        ["ein Chihuahua", "ein Schäferhund", 18, 2.5, 60, "Schulterhöhe"],
-        ["ein Zwergpony", "ein Kaltblutpferd", 90, 180, 165, "Schulterhöhe"],
-        ["ein Eichhörnchen", "ein Murmeltier", 20, 0.4, 50, "Körperlänge"],
-        ["ein Königspython", "ein Netzpython", 120, 2, 600, "Länge"],
-        ["eine Zwergmanguste", "ein Erdmännchen", 15, 0.3, 30, "Körperlänge"],
-        ["ein Meerschweinchen", "ein Wasserschwein (Capybara)", 25, 1, 60, "Körperhöhe"],
-        ["ein Frettchen", "ein Dachs", 35, 1.5, 70, "Körperlänge"],
-        ["ein Nymphensittich", "ein Gelbhaubenkakadu", 30, 0.09, 50, "Körperlänge"],
-        ["eine Zwergantilope (Dikdik)", "eine Gazelle", 40, 5, 80, "Schulterhöhe"],
-        ["ein Zwergotter", "ein Seeotter", 45, 5, 120, "Körperlänge"],
-        ["ein junger Waschbär", "ein ausgewachsener Waschbär", 25, 3, 40, "Körperlänge"]
+    // Paare, die ungefähr geometrisch ähnlich gebaut sind, sodass das Modell m ~ l³ realistische Werte liefert.
+    // Richtwerte (Länge in cm, Masse in kg):
+    // [Objekt 1, Objekt 2, Grösse (Bezeichnung, Geschlecht), l1, m1, l2, typische Masse von Objekt 2, realer Bereich, Plural]
+    const pairs = [
+        ["eine Hausmaus", "eine Wanderratte", ["Kopf-Rumpf-Länge", "f"], 8.5, 0.02, 22, 0.3, "200–500 g", "Tiere"],
+        ["ein Goldhamster", "ein Feldhamster", ["Kopf-Rumpf-Länge", "f"], 17, 0.14, 25, 0.4, "200–500 g", "Tiere"],
+        ["ein Eichhörnchen", "ein Alpenmurmeltier", ["Kopf-Rumpf-Länge", "f"], 22, 0.3, 50, 4.5, "3–7 kg", "Tiere"],
+        ["ein Zwergpudel", "ein Grosspudel", ["Widerristhöhe", "f"], 32, 5, 55, 25, "20–30 kg", "Hunde"],
+        ["ein Zwergschnauzer", "ein Riesenschnauzer", ["Widerristhöhe", "f"], 33, 6, 65, 40, "35–50 kg", "Hunde"],
+        ["ein Kojote", "ein Wolf", ["Schulterhöhe", "f"], 55, 13, 80, 40, "30–50 kg", "Tiere"],
+        ["ein Rotfuchs", "ein Wolf", ["Kopf-Rumpf-Länge", "f"], 65, 7, 120, 40, "30–50 kg", "Tiere"],
+        ["ein Leopard", "ein Löwe", ["Kopf-Rumpf-Länge", "f"], 130, 55, 190, 190, "120–250 kg", "Tiere"],
+        ["ein Amerikanischer Schwarzbär", "ein Braunbär", ["Kopf-Rumpf-Länge", "f"], 160, 100, 230, 300, "150–400 kg", "Tiere"],
+        ["ein Shetlandpony", "ein Kaltblutpferd", ["Stockmass", "n"], 100, 180, 165, 850, "700–1000 kg", "Tiere"],
+        ["ein Asiatischer Elefant", "ein Afrikanischer Elefant", ["Schulterhöhe", "f"], 270, 4000, 320, 6000, "4–7 t", "Tiere"],
+        ["ein Königspinguin", "ein Kaiserpinguin", ["Körpergrösse", "f"], 95, 14, 115, 30, "20–40 kg", "Tiere"],
+        ["ein Wachtelei", "ein Hühnerei", ["Länge", "f"], 3.5, 0.011, 5.8, 0.06, "50–70 g", "Eier"],
+        ["ein Hühnerei", "ein Straussenei", ["Länge", "f"], 5.8, 0.06, 16, 1.4, "1.2–1.8 kg", "Eier"]
     ];
-    const [animal1, animal2, baseLength1, baseWeight1, baseLength2, lengthName] = semester1Choice(animalPairs);
+    const [object1, object2, [measure, measureGender], baseLength1, baseMass1, baseLength2, typicalMass2, realRange, plural] = semester1Choice(pairs);
+
     const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
     // Auf 3 signifikante Stellen runden, ohne überflüssige Nullen
     const round3 = (value) => Number(value.toPrecision(3));
+    const roundLength = (value) => value < 20 ? Math.round(value * 10) / 10 : Math.round(value);
+    // Passende Einheit (g, kg oder t) für eine Masse in kg
+    const massUnit = (kg) => kg < 1 ? { unit: "g", factor: 0.001 } : kg >= 1000 ? { unit: "t", factor: 1000 } : { unit: "kg", factor: 1 };
+    const formatMass = (kg) => {
+        const { unit, factor } = massUnit(kg);
+        return `${round3(kg / factor)} ${unit}`;
+    };
+    const texMass = (kg) => {
+        const { unit, factor } = massUnit(kg);
+        return `${round3(kg / factor)}\\ \\text{${unit}}`;
+    };
+    // Artikel passend zum Geschlecht der Grösse (die Schulterhöhe / das Stockmass)
+    const article = measureGender === "n"
+        ? { nominative: "ein", dative: "einem", question: "Welches" }
+        : { nominative: "eine", dative: "einer", question: "Welche" };
 
-    // Werte von Tier 1 um bis zu ±20 % (Länge) bzw. ±10 % (Gewicht) variieren
-    const length1 = Math.round(baseLength1 * (1 + semester1Uniform(-0.2, 0.2)) * 10) / 10;
-    const weight1 = round3(baseWeight1 * (1 + semester1Uniform(-0.1, 0.1)));
-    const assumption = "Nehmen Sie an, dass die beiden Tiere geometrisch ähnlich sind.";
-    const intro = `${capitalize(animal1)} hat eine ${lengthName} von ${length1} cm und wiegt ${weight1} kg.`;
+    // Objekt 1 als Ganzes etwas grösser oder kleiner machen: Länge × s, Masse × s³ (plus kleine individuelle Abweichung)
+    const s = semester1Uniform(0.92, 1.08);
+    const length1 = roundLength(baseLength1 * s);
+    const mass1 = round3(baseMass1 * s ** 3 * semester1Uniform(0.95, 1.05));
+    const intro = `${capitalize(object1)} hat ${article.nominative} ${measure} von ${length1} cm und wiegt ${formatMass(mass1)}.`;
+    const assumption = `Nehmen Sie an, dass die beiden ${plural} geometrisch ähnlich sind und dieselbe Dichte haben.`;
 
     if (semester1Uniform(0, 1) > 0.5) {
-        // Gegeben: Länge von Tier 2 -> gesucht: Gewicht von Tier 2
-        const length2 = baseLength2;
+        // Gegeben: Länge von Objekt 2 -> gesucht: Masse von Objekt 2
+        const length2 = roundLength(baseLength2 * semester1Uniform(0.95, 1.05));
         const k = length2 / length1;
-        const weight2 = weight1 * k ** 3;
+        const mass2 = mass1 * k ** 3;
         return [
-            `${intro} Wie schwer ist ${animal2} mit einer ${lengthName} von ${length2} cm? ${assumption}`,
-            `$k = \\frac{${length2}}{${length1}} \\approx ${round3(k)}$, $m_2 = ${weight1} \\cdot k^3 \\approx ${round3(weight2)}\\,\\text{kg}$`
+            `${intro} Wie schwer ist ${object2} mit ${article.dative} ${measure} von ${length2} cm? ${assumption}`,
+            `$k = \\frac{${length2}}{${length1}} \\approx ${round3(k)}$, $m_2 = m_1 \\cdot k^3 \\approx ${texMass(mass1)} \\cdot ${round3(k)}^3 \\approx ${texMass(mass2)}$\n\nZum Vergleich: In Wirklichkeit sind etwa ${realRange} typisch.`
         ];
     }
 
-    // Gegeben: Gewicht von Tier 2 -> gesucht: Länge von Tier 2
-    const weight2 = round3(baseWeight1 * (baseLength2 / baseLength1) ** 3 * (1 + semester1Uniform(-0.1, 0.1)));
-    const k = Math.cbrt(weight2 / weight1);
+    // Gegeben: Masse von Objekt 2 -> gesucht: Länge von Objekt 2
+    const mass2 = round3(typicalMass2 * semester1Uniform(0.9, 1.1));
+    const k = Math.cbrt(mass2 / mass1);
     const length2 = length1 * k;
+    // Für den Quotienten beide Massen in der Einheit von m1 angeben
+    const factor1 = massUnit(mass1).factor;
     return [
-        `${intro} Welche ${lengthName} hat ${animal2} mit einem Gewicht von ${weight2} kg? ${assumption}`,
-        `$k = \\sqrt[3]{\\frac{${weight2}}{${weight1}}} \\approx ${round3(k)}$, $l_2 = ${length1} \\cdot k \\approx ${round3(length2)}\\,\\text{cm}$`
+        `${intro} ${article.question} ${measure} hat ${object2} mit einem Gewicht von ${formatMass(mass2)}? ${assumption}`,
+        `$k = \\sqrt[3]{\\frac{m_2}{m_1}} = \\sqrt[3]{\\frac{${round3(mass2 / factor1)}}{${round3(mass1 / factor1)}}} \\approx ${round3(k)}$, $l_2 = l_1 \\cdot k \\approx ${length1}\\ \\text{cm} \\cdot ${round3(k)} \\approx ${round3(length2)}\\ \\text{cm}$\n\nZum Vergleich: In Wirklichkeit sind etwa ${baseLength2} cm typisch.`
     ];
 }
 
