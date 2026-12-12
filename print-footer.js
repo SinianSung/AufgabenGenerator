@@ -1,7 +1,6 @@
 "use strict";
 
-// Footer on every printed page: "made by Gregor Lüdi" on the left, a QR code to the
-// website on the right. The page content is wrapped in a table whose (empty) footer
+// Footer on every printed page: one line of text on the left. The page content is wrapped in a table whose (empty) footer
 // is repeated by the browser on every printed page and reserves the space for the
 // fixed footer, so the content never runs underneath it. On screen nothing changes.
 document.addEventListener("DOMContentLoaded", () => {
@@ -20,12 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const footer = document.createElement("footer");
   footer.className = "print-footer";
   const credit = document.createElement("span");
-  credit.textContent = "made by Gregor Lüdi";
-  const qr = document.createElement("img");
-  qr.src = "qr-code.svg";
-  qr.alt = "QR-Code: https://siniansung.github.io/AufgabenGenerator/index.html";
-  qr.width = 40;    
-  footer.append(credit, qr);
+  credit.textContent = "made by Gregor Lüdi, Kantonsschule Enge";
+  footer.append(credit);
   document.body.append(footer);
 });
-    

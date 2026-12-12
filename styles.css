@@ -1024,7 +1024,7 @@ pre {
   }
 
   .print-footer-space {
-    height: 24mm;
+    height: 9mm;
   }
 
   .print-footer {
@@ -1033,18 +1033,12 @@ pre {
     bottom: 0;
     left: 0;
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    height: 20mm;
+    align-items: center;
+    height: 6mm;
     border-top: 0.3mm solid #ccc;
-    padding-top: 2mm;
+    padding-top: 1mm;
     color: #555;
     font-size: 9pt;
-  }
-
-  .print-footer img {
-    width: 17mm;
-    height: 17mm;
   }
 
   .page {
