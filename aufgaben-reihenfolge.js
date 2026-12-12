@@ -122,6 +122,7 @@ const exerciseOrder = {
     "theorie_umkehrfunktionen", // Funktionstypen erkennen
     "umkehrfunktion_bestimmen", // Umkehrfunktion bestimmen
     "aufgabe_umkehrfunktion", // Umkehrfunktion einer Potenzfunktion
+    "potenzfunktionen_zeichnen", // Potenzfunktionen zeichnen
   ],
   "Logarithmen und Exponentialfunktionen": [
     "stellenzahl", // Stellenzahl einer Potenz

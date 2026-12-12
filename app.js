@@ -291,15 +291,17 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     return outputPair;
   }
 
-  // All exercises, then all solutions, as one Markdown document
+  // All exercises, then all solutions, as one Markdown document. Headings start at level 3
+  // (### title and "Lösungen", #### each exercise/solution), so the text fits into a document
+  // that already has its own # and ## headings.
   function generatedMarkdown({ exercise, items }) {
-    const parts = [`# ${exercise.label}`, ""];
+    const parts = [`### ${exercise.label}`, ""];
     if (exercise.image) {
       parts.push(`![${exercise.image.alt}](${new URL(exercise.image.src, document.baseURI).href})`, "");
     }
-    items.forEach(([question], index) => parts.push(`## Aufgabe ${index + 1}`, "", question.trim(), ""));
-    parts.push("# Lösungen", "");
-    items.forEach(([, solution], index) => parts.push(`## Lösung ${index + 1}`, "", solution.trim(), ""));
+    items.forEach(([question], index) => parts.push(`#### Aufgabe ${index + 1}`, "", question.trim(), ""));
+    parts.push("### Lösungen", "");
+    items.forEach(([, solution], index) => parts.push(`#### Lösung ${index + 1}`, "", solution.trim(), ""));
     return parts.join("\n");
   }
 

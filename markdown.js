@@ -41,6 +41,20 @@ function renderMarkdown(container, source, image = null) {
       continue;
     }
 
+    // Potenzfunktion y = a(x-u)^n + v: leeres Gitter oder Graph mit Punkt S(u|v),
+    // z. B. {{power-graph:2,1,3,-1}} (a, u, n, v; n ganzzahlig, nicht 0)
+    const powerDirective = lines[index].match(/^\{\{power-(grid|graph):(.+)\}\}$/);
+    if (powerDirective) {
+      const values = powerDirective[2].split(",").map(Number);
+      const [a, u, n, v] = values;
+      if (values.length !== 4 || values.some((value) => !Number.isFinite(value)) || a === 0 || !Number.isInteger(n) || n === 0) {
+        throw new Error("Invalid power function graph data.");
+      }
+      outputContainer.append(renderPowerFunctionGraph(a, u, n, v, powerDirective[1] === "graph"));
+      index += 1;
+      continue;
+    }
+
     const graphDirective = lines[index].match(/^\{\{linear-graph:(.+)\}\}$/);
     if (graphDirective) {
       const graphLines = graphDirective[1].split(";").map((line) => line.split(",").map(Number));
@@ -479,6 +493,55 @@ function addGraphPoints(graph, points) {
   for (const [x, y] of points) {
     graph.add("circle", { cx: graph.xPosition(x), cy: graph.yPosition(y), r: 4.5, fill: "#111" });
   }
+}
+
+// Power function y = a(x-u)^n + v on a grid from -5 to 5 in both directions (unit steps),
+// with the point S(u|v) and, less prominent, the points at x = u - 1 and x = u + 1.
+// For negative n the asymptotes x = u and y = v are drawn dashed and the curve in two
+// branches. withGraph = false gives the empty grid for the exercise.
+function renderPowerFunctionGraph(a, u, n, v, withGraph) {
+  const graph = createCoordinatePlane(
+    { xMinimum: -5, xMaximum: 5, yMinimum: -5, yMaximum: 5 },
+    withGraph ? "coordinate-plane power-graph" : "coordinate-plane",
+    withGraph ? "Graph einer Potenzfunktion mit dem Punkt S" : "Leeres Koordinatensystem zum Zeichnen einer Potenzfunktion",
+    1
+  );
+  if (!withGraph) return graph.svg;
+
+  const { add, plot, xRange, xPosition, yPosition } = graph;
+  const evaluate = (x) => a * (x - u) ** n + v;
+  const { minimum, maximum } = xRange;
+  if (n > 0) {
+    addClippedCurve(graph, evaluate, Array.from({ length: 801 }, (_, index) => minimum + (maximum - minimum) * index / 800));
+  } else {
+    for (const [x1, y1, x2, y2] of [
+      [xPosition(u), plot.top, xPosition(u), plot.bottom],
+      [plot.left, yPosition(v), plot.right, yPosition(v)]
+    ]) {
+      add("line", { x1, y1, x2, y2, stroke: "#235db5", "stroke-width": 2, "stroke-dasharray": "8 5" });
+    }
+    // Each branch from right next to the pole outwards, dense near the pole (steep part).
+    const nearest = 1e-4;
+    for (const [side, farthest] of [[-1, u - minimum], [1, maximum - u]]) {
+      if (farthest <= nearest) continue;
+      const xValues = Array.from({ length: 601 }, (_, index) => u + side * nearest * (farthest / nearest) ** (index / 600));
+      addClippedCurve(graph, evaluate, xValues);
+    }
+  }
+
+  // Neighbouring points (u ± 1 | v ± a): smaller and grey
+  for (const x of [u - 1, u + 1]) {
+    add("circle", { cx: xPosition(x), cy: yPosition(evaluate(x)), r: 3.5, fill: "#7d8ba0", stroke: "#fff", "stroke-width": 1.5 });
+  }
+
+  // S(u|v): on the curve for n > 0, intersection of the asymptotes for n < 0
+  add("circle", { cx: xPosition(u), cy: yPosition(v), r: 5, fill: n > 0 ? "#111" : "#fff", stroke: "#111", "stroke-width": 2 });
+  const label = add("text", {
+    x: xPosition(u) + 9, y: yPosition(v) - 9, "font-size": 17, "font-weight": 700, fill: "#111",
+    stroke: "#fff", "stroke-width": 4, "stroke-linejoin": "round", "paint-order": "stroke"
+  });
+  label.textContent = "S";
+  return graph.svg;
 }
 
 // Graph of f(x) = a·log_b(x - x0) with the asymptote x = x0 and the points

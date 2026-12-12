@@ -183,6 +183,34 @@ function generateSemester4DigitCount() {
   return [exercise, result];
 }
 
+// Potenzfunktion y = a(x-u)^n + v zeichnen, mit dem Punkt S(u|v).
+// n ganzzahlig: meist 2–5, manchmal -1 oder -2 (dann mit Asymptoten x = u und y = v).
+function generateSemester4PowerFunctionSketch() {
+  const n = pick([2, 2, 3, 3, 4, 5, -1, -2]);
+  const a = pick([-2, -1, -0.5, 0.5, 1, 2]);
+  // The graph shows -5 ≤ x, y ≤ 5: S and the points at x = u ± 1 (y = v ± a) must lie inside.
+  let u = 0;
+  let v = 0;
+  while ((u === 0 && v === 0) || Math.abs(v + a) > 4.5 || Math.abs(v - a) > 4.5) {
+    u = randomInt(-3, 3);
+    v = randomInt(-4, 4);
+  }
+  const factor = { 1: "", "-1": "-", 0.5: "\\frac{1}{2}", "-0.5": "-\\frac{1}{2}" }[String(a)] ?? String(a);
+  const base = u === 0 ? "x" : `(x${u > 0 ? "-" : "+"}${Math.abs(u)})`;
+  const shift = v === 0 ? "" : `${v > 0 ? "+" : "-"}${Math.abs(v)}`;
+  const formula = `y=${factor}${base}^{${n}}${shift}`;
+  const graphData = [a, u, n, v].join(",");
+
+  const exercise = `Zeichnen Sie den Graphen der Funktion $${formula}$ und markieren Sie den Punkt $S$, `
+    + `um den der Graph von $y=x^{${n}}$ verschoben ist.\n\n{{power-grid:${graphData}}}`;
+  let description;
+  if (n < 0) description = `Schnittpunkt der Asymptoten $x=${u}$ und $y=${v}$`;
+  else if (n % 2 === 0) description = `Scheitelpunkt, der Graph ist ${a > 0 ? "nach oben" : "nach unten"} geöffnet`;
+  else description = "Symmetriezentrum (Wendepunkt) des Graphen";
+  const result = `$S(${u}|${v})$: ${description}.\n\n{{power-graph:${graphData}}}`;
+  return [exercise, result];
+}
+
 const semester4Exercises = [
   { id: "sinussatz", topic: "Trigonometrie II", label: "Sinussatz", generate: multiQuestion(generateSemester4Sinussatz, "Berechnen Sie die fehlenden Seiten und Winkel des Dreiecks."), image: { src: "images/dreieck_konv.png", alt: "Allgemeines Dreieck mit Ecken A, B, C, Seiten a, b, c und Winkeln alpha, beta, gamma" } },
   { id: "cosinussatz", topic: "Trigonometrie II", label: "Cosinussatz", generate: multiQuestion(generateSemester4Cosinussatz, "Berechnen Sie die fehlenden Seiten und Winkel des Dreiecks."), image: { src: "images/dreieck_konv.png", alt: "Allgemeines Dreieck mit Ecken A, B, C, Seiten a, b, c und Winkeln alpha, beta, gamma" } },
@@ -190,6 +218,7 @@ const semester4Exercises = [
   { id: "trig_harmonischefunktionen", topic: "Trigonometrie II", label: "Harmonische Funktionen", generate: multiQuestion(generateSemester4HarmonicFunction, "Bestimmen Sie Amplitude, Kreisfrequenz, Phasenverschiebung und Vertikalverschiebung.") },
   { id: "trig_gleichungen", topic: "Trigonometrie II", label: "Trigonometrische Gleichungen", generate: generateSemester4TrigEquation },
   { id: "theorie_umkehrfunktionen", topic: "Potenzfunktionen", label: "Funktionstypen erkennen", generate: generateSemester4InverseTheory },
+  { id: "potenzfunktionen_zeichnen", topic: "Potenzfunktionen", label: "Potenzfunktionen zeichnen", generate: generateSemester4PowerFunctionSketch },
   { id: "umkehrfunktion_bestimmen", topic: "Potenzfunktionen", label: "Umkehrfunktion bestimmen", generate: multiQuestion(generateSemester4InverseFunction, "Bestimmen Sie die Umkehrfunktion.") },
   { id: "quad_extremal", topic: "Quadratische Funktionen", label: "Produktmaximum unter einer Nebenbedingung", generate: generateSemester4QuadraticExtremum },
   { id: "stellenzahl", topic: "Logarithmen und Exponentialfunktionen", label: "Stellenzahl einer Potenz", generate: generateSemester4DigitCount }
