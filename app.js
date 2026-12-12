@@ -223,6 +223,9 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     generateButton.disabled = exercises.length === 0;
   }
 
+  // Last generated exercises (Markdown source), for the Markdown download
+  let lastGenerated = null;
+
   function generateSelectedExercise() {
     const count = getExerciseCount();
     if (count === null) return;
@@ -232,13 +235,17 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
       const semester = semesters.find((item) => item.id === semesterSelector.value);
       const selectedExercise = semester.exercises.find((item) => item.id === selector.value);
       if (!selectedExercise) throw new Error("Für dieses Semester ist keine Aufgabe ausgewählt.");
+      const items = [];
       for (let index = 0; index < count; index += 1) {
         const generated = selectedExercise.generate();
+        items.push(generated);
         generatedOutputs.append(createExerciseOutput(index + 1, generated[0], generated[1], selectedExercise.image));
       }
       outputsContainer.replaceChildren(generatedOutputs);
+      lastGenerated = { exercise: selectedExercise, items };
       status.textContent = "";
     } catch (error) {
+      lastGenerated = null;
       outputsContainer.replaceChildren();
       status.textContent = `Die Aufgabe konnte nicht erstellt werden: ${error.message}`;
       console.error(error);
@@ -264,7 +271,7 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     const exerciseContent = document.createElement("div");
     exerciseContent.className = "rendered-output";
     renderMarkdown(exerciseContent, exercise, image);
-    exerciseCard.append(exerciseHeading, exerciseContent, createMarkdownSource(exercise));
+    exerciseCard.append(exerciseHeading, exerciseContent);
 
     const resultFoldout = document.createElement("details");
     resultFoldout.className = "result-foldout";
@@ -277,25 +284,55 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     const resultContent = document.createElement("div");
     resultContent.className = "rendered-output";
     renderMarkdown(resultContent, result);
-    resultCard.append(resultHeading, resultContent, createMarkdownSource(result));
+    resultCard.append(resultHeading, resultContent);
     resultFoldout.append(resultSummary, resultCard);
 
     outputPair.append(exerciseCard, resultFoldout);
     return outputPair;
   }
 
-  function createMarkdownSource(source) {
-    const details = document.createElement("details");
-    details.className = "markdown-source";
-    const summary = document.createElement("summary");
-    summary.textContent = "Markdown-Quelltext";
-    const pre = document.createElement("pre");
-    pre.textContent = source;
-    details.append(summary, pre);
-    return details;
+  // All exercises, then all solutions, as one Markdown document
+  function generatedMarkdown({ exercise, items }) {
+    const parts = [`# ${exercise.label}`, ""];
+    if (exercise.image) {
+      parts.push(`![${exercise.image.alt}](${new URL(exercise.image.src, document.baseURI).href})`, "");
+    }
+    items.forEach(([question], index) => parts.push(`## Aufgabe ${index + 1}`, "", question.trim(), ""));
+    parts.push("# Lösungen", "");
+    items.forEach(([, solution], index) => parts.push(`## Lösung ${index + 1}`, "", solution.trim(), ""));
+    return parts.join("\n");
+  }
+
+  // Same Markdown to the clipboard. The Clipboard API needs a secure context; elsewhere
+  // (e.g. some file:// previews) a hidden text field with execCommand("copy") is used.
+  async function copyMarkdown() {
+    if (!lastGenerated) {
+      status.textContent = "Generieren Sie zuerst Aufgaben.";
+      return;
+    }
+    const markdown = generatedMarkdown(lastGenerated);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(markdown);
+      copied = true;
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = markdown;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.append(field);
+      field.select();
+      copied = document.execCommand("copy");
+      field.remove();
+    }
+    status.textContent = copied
+      ? "Markdown in die Zwischenablage kopiert."
+      : "Kopieren nicht möglich: Der Browser erlaubt hier keinen Zugriff auf die Zwischenablage.";
   }
 
   generateButton.addEventListener("click", generateSelectedExercise);
+  document.querySelector("#copy-markdown-button")?.addEventListener("click", copyMarkdown);
   pdfButton.addEventListener("click", () => {
     if (getExerciseCount() === null) return;
     const resultsHeading = document.createElement("h1");
