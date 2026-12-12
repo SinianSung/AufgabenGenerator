@@ -200,15 +200,10 @@ function semester1GenerateBetragsgleichungen() {
     let c = semester1Int(1, 7);
     if (semester1Uniform(0, 1) < 0.05) c = -c;
     const exercise = `$\\mid ${a}x+${b} \\mid= ${c}$`.replace("+-", "-");
-    // Graphical solution: sign of |ax+b| - c on the number line
-    // (negative between the two solutions, positive outside).
-    if (c < 0) return [exercise, "keine Lösungen\n{{sign-line:;+;}}"];
+    if (c < 0) return [exercise, "keine Lösungen"];
     // ax+b = -c  or  ax+b = c, solutions in ascending order.
     const solutions = [[-c - b, a], [c - b, a]].sort((p, q) => p[0] / p[1] - q[0] / q[1]);
-    const solutionText = solutions.map(([n, d]) => `$x=${semester1FractionTex(n, d)}$`).join(", ");
-    const points = solutions.map(([n, d]) => n / d).join(",");
-    const labels = solutions.map(([n, d]) => semester1FractionLabel(n, d)).join(",");
-    return [exercise, `${solutionText}\n{{sign-line:${points};+,-,+;${labels}}}`];
+    return [exercise, solutions.map(([n, d]) => `$x=${semester1FractionTex(n, d)}$`).join(", ")];
 }
 
 // Reduced fraction n/d: [sign, |numerator|, denominator].
