@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AufgabenGenerator – Quadratische Funktionen</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+  <script defer src="markdown.js"></script>
+  <script defer src="parabel.js"></script>
+  <script defer src="vollbild.js"></script>
+  <style>
+    .parameter-row {
+      display: grid;
+      grid-template-columns: 1.2rem minmax(0, 1fr) 100px;
+      align-items: center;
+      gap: 14px;
+      max-width: 720px;
+    }
+
+    .form-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      margin: 0 0 16px;
+      padding: 0;
+      border: 0;
+    }
+
+    .form-switch legend {
+      margin-bottom: 8px;
+      padding: 0;
+      font-weight: 700;
+    }
+
+    .controls .form-switch label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-weight: 400;
+    }
+
+    .form-hint {
+      color: #526075;
+      font-size: 0.9rem;
+    }
+
+    [data-theme="dark"] .form-hint {
+      color: #9fb0c8;
+    }
+
+    .parameter-row[hidden] {
+      display: none;
+    }
+
+    .parameter-row + .parameter-row {
+      margin-top: 10px;
+    }
+
+    .controls .parameter-row label {
+      margin: 0;
+      font-size: 1.15rem;
+      font-style: italic;
+    }
+
+    .parameter-row input[type="range"] {
+      width: 100%;
+      min-height: 32px;
+      accent-color: #235db5;
+      cursor: pointer;
+    }
+
+    .options-row {
+      display: flex;
+      gap: 8px 20px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .controls .options-row label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-weight: 400;
+    }
+
+    .parabola-equation {
+      margin: 0 0 12px;
+      font-size: 1.35rem;
+      text-align: center;
+    }
+
+    .parabola-note {
+      margin: 0 0 12px;
+      color: #9a3412;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .parabola-note:empty {
+      display: none;
+    }
+
+    [data-theme="dark"] .parabola-note {
+      color: #fdba74;
+    }
+
+    /* Farbpunkte wie im Graphen (Legende) */
+    .parabola-properties dt[data-term="Scheitelpunkt"]::before,
+    .parabola-properties dt[data-term="Symmetrieachse"]::before,
+    .parabola-properties dt[data-term="Nullstellen"]::before,
+    .parabola-properties dt[data-term="y-Achsenabschnitt"]::before {
+      content: "";
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: #d97706;
+    }
+
+    .parabola-properties dt[data-term="Symmetrieachse"]::before {
+      height: 3px;
+      margin-bottom: 3px;
+      border-radius: 0;
+      background: #7a4bb5;
+    }
+
+    .parabola-properties dt[data-term="Nullstellen"]::before {
+      background: #c43c35;
+    }
+
+    .parabola-properties dt[data-term="y-Achsenabschnitt"]::before {
+      background: #1c8a4a;
+    }
+
+    .parabola-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .parabola-layout .coordinate-plane {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .parabola-properties {
+      margin: 0;
+    }
+
+    .parabola-properties dt {
+      font-weight: 700;
+    }
+
+    .parabola-properties dd {
+      margin: 2px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #dce4ef;
+    }
+
+    [data-theme="dark"] .parabola-properties dd {
+      border-bottom-color: #2c3a4e;
+    }
+
+    .fullscreen-bar .info-toggle {
+      width: auto;
+      margin-right: 8px;
+      padding: 0 12px;
+    }
+
+    /* Infos ausgeblendet: der Graph bekommt die ganze Breite. */
+    #parabola-card.info-collapsed .parabola-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    #parabola-card.info-collapsed .coordinate-plane {
+      max-width: 720px;
+    }
+
+    #parabola-card.is-fullscreen .parabola-layout {
+      align-items: center;
+    }
+
+    #parabola-card.is-fullscreen .coordinate-plane {
+      max-width: 100%;
+      max-height: calc(100vh - 160px);
+    }
+
+    @media (max-width: 760px) {
+      .parabola-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="site-nav" aria-label="Hauptnavigation">
+    <a class="site-nav-brand" href="index.html">AufgabenGenerator</a>
+    <div class="site-nav-links">
+      <a href="index.html">Start</a>
+      <a href="generator.html">Individuell</a>
+      <a href="teacher.html">Ganze Klasse</a>
+      <a href="groups.html">Gruppen</a>
+      <a href="visualisierungen.html">Visualisierungen</a>
+    </div>
+  </nav>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Mathematik · Visualisierungen</p>
+      <h1>Quadratische Funktionen</h1>
+      <p class="intro">Verändern Sie die Parameter <i>a</i>, <i>b</i> und <i>c</i> der Grundform
+        oder <i>a</i>, <i>u</i> und <i>v</i> der Scheitelpunktform und beobachten Sie, was mit der Parabel passiert.</p>
+    </header>
+
+    <section class="controls" aria-label="Parameter">
+      <fieldset class="form-switch">
+        <legend>Form</legend>
+        <label><input type="radio" name="form" value="grund" checked>
+          <span>Grundform <i>y</i> = <i>ax</i>² + <i>bx</i> + <i>c</i></span></label>
+        <label><input type="radio" name="form" value="scheitel">
+          <span>Scheitelpunktform <i>y</i> = <i>a</i>(<i>x</i> − <i>u</i>)² + <i>v</i></span></label>
+        <span id="form-hint" class="form-hint" role="status"></span>
+      </fieldset>
+      <div class="parameter-row">
+        <label for="slider-a">a</label>
+        <input id="slider-a" type="range" min="-5" max="5" step="0.1" value="1">
+        <input id="value-a" type="number" step="0.1" value="1" aria-label="Wert von a">
+      </div>
+      <div class="parameter-row">
+        <label for="slider-b">b</label>
+        <input id="slider-b" type="range" min="-10" max="10" step="0.5" value="0">
+        <input id="value-b" type="number" step="0.5" value="0" aria-label="Wert von b">
+      </div>
+      <div class="parameter-row">
+        <label for="slider-c">c</label>
+        <input id="slider-c" type="range" min="-10" max="10" step="0.5" value="0">
+        <input id="value-c" type="number" step="0.5" value="0" aria-label="Wert von c">
+      </div>
+      <div class="parameter-row" hidden>
+        <label for="slider-u">u</label>
+        <input id="slider-u" type="range" min="-10" max="10" step="0.5" value="0">
+        <input id="value-u" type="number" step="0.5" value="0" aria-label="Wert von u">
+      </div>
+      <div class="parameter-row" hidden>
+        <label for="slider-v">v</label>
+        <input id="slider-v" type="range" min="-10" max="10" step="0.5" value="0">
+        <input id="value-v" type="number" step="0.5" value="0" aria-label="Wert von v">
+      </div>
+      <div class="options-row">
+        <label><input id="show-points" type="checkbox" checked> Besondere Punkte</label>
+        <label><input id="show-axis" type="checkbox" checked> Symmetrieachse</label>
+        <label><input id="show-reference" type="checkbox"> Vergleich mit y = x²</label>
+      </div>
+    </section>
+
+    <section id="parabola-card" class="output-card fullscreen-target" aria-label="Darstellung">
+      <div class="fullscreen-bar">
+        <button id="toggle-info" class="info-toggle" type="button" aria-expanded="true"
+          aria-controls="parabola-properties">Infos ausblenden</button>
+        <button type="button" data-fullscreen-target="#parabola-card">Vollbild</button>
+      </div>
+      <div id="parabola-equation" class="parabola-equation"></div>
+      <p id="parabola-note" class="parabola-note" role="status"></p>
+      <div class="parabola-layout">
+        <div id="parabola-graph"></div>
+        <dl id="parabola-properties" class="parabola-properties"></dl>
+      </div>
+    </section>
+  </main>
+</body>
+
+</html>
