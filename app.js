@@ -90,12 +90,9 @@ function scheitelpunktStandard([u, v]) {
 }
 
 function nullstellenStandard([x1, x2]) {
-  const a = Number((pick([1 / 4, 1 / 3, 1 / 2, 3 / 4, 1, 3 / 2, 2, 3]) * pick([-1, 1])).toFixed(5));
-  const c = Number((a * x1 * x2).toFixed(5));
-  const b = Number((-a * (x1 + x2)).toFixed(5));
-  const signB = b < 0 ? "-" : "+";
-  const signC = c < 0 ? "-" : "+";
-  return `${a}x^2 ${signB}${Math.abs(b)}x${signC}${Math.abs(c)}`;
+  const a = pick([1 / 4, 1 / 3, 1 / 2, 3 / 4, 1, 3 / 2, 2, 3]) * pick([-1, 1]);
+  // formatPolynomial writes reduced fractions and leaves out "1x", "0x" and "+-".
+  return formatPolynomial([a, -a * (x1 + x2), a * x1 * x2]);
 }
 
 // The curriculum: semesters and their topics, in teaching order. An exercise is shown in
