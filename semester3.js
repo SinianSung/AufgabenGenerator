@@ -160,8 +160,11 @@ function dreipunkteParabel() {
     points.push([x, a * x ** 2 + b * x + c]);
   }
 
-  const exercise = `Bestimmen Sie die Parabel welche durch die drei Punkte P(${points[0][0]}|${fixed(points[0][1], 4)}), Q(${points[1][0]}|${fixed(points[1][1], 4)}) und R(${points[2][0]}|${fixed(points[2][1], 4)}) geht.`;
-  const result = cleanSigns(`$y = ${a}x^2+${b}x+${c}$`);
+  // The denominators of parabolaCoefficients are 1, 2, 3 or 4, so 12·y is always an integer.
+  const [p, q, r] = points.map(([x, y], index) => `$${"PQR"[index]}(${x}|${fractionTex(Math.round(y * 12), 12)})$`);
+  const exercise = `Bestimmen Sie die Parabel welche durch die drei Punkte ${p}, ${q} und ${r} geht.`;
+  // formatPolynomial writes reduced fractions and leaves out "1x", "0x" and "+-".
+  const result = `$y = ${formatPolynomial([a, b, c])}$`;
   return [exercise, result];
 }
 
