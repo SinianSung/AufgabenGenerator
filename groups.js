@@ -54,16 +54,42 @@ function assignGroups() {
     grid.append(createGroupCard(name, order.slice(index * size, (index + 1) * size), ""));
   });
 
+  const groups = names.map((name, index) => ({
+    title: name,
+    members: order.slice(index * size, (index + 1) * size),
+  }));
   const jokers = order.slice(groupCount * size);
   if (jokers.length > 0) {
-    grid.append(createGroupCard("Joker – Gruppe frei wählen", jokers, "joker-card"));
+    const jokerTitle = "Joker – Gruppe frei wählen";
+    grid.append(createGroupCard(jokerTitle, jokers, "joker-card"));
+    groups.push({ title: jokerTitle, members: jokers });
   }
-  groupsOutput.append(grid, createCopyBox(names));
+  groupsOutput.append(grid, createCopyBox(names, groupsToMarkdown(groups)));
+}
+
+async function copyText(text, fallbackField) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Fallback: execCommand copies the selection, so put the text in the field briefly.
+    const original = fallbackField.value;
+    fallbackField.value = text;
+    fallbackField.select();
+    document.execCommand("copy");
+    fallbackField.value = original;
+  }
+}
+
+function groupsToMarkdown(groups) {
+  return groups
+    .map(({ title, members }) => [`## ${title}`, ...members.map((member) => `- ${member}`)].join("\n"))
+    .join("\n\n");
 }
 
 // Group names as a comma-separated list, ready to paste into the teacher page
-// (one exercise sheet per group).
-function createCopyBox(names) {
+// (one exercise sheet per group), plus a button that copies the whole grouping
+// as Markdown without showing it.
+function createCopyBox(names, markdown) {
   const box = document.createElement("div");
   box.className = "controls group-copy-box";
   const label = document.createElement("label");
@@ -74,24 +100,26 @@ function createCopyBox(names) {
   text.readOnly = true;
   text.rows = 2;
   text.value = names.join(", ");
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "Kopieren";
   const feedback = document.createElement("span");
   feedback.className = "copy-feedback";
   feedback.setAttribute("role", "status");
-  button.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(text.value);
-    } catch {
-      text.select();
-      document.execCommand("copy");
-    }
-    feedback.textContent = "Kopiert ✓";
-  });
+  const createButton = (caption, getText, message) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = caption;
+    button.addEventListener("click", async () => {
+      await copyText(getText(), text);
+      feedback.textContent = message;
+    });
+    return button;
+  };
   const actions = document.createElement("div");
   actions.className = "group-copy-actions";
-  actions.append(button, feedback);
+  actions.append(
+    createButton("Kopieren", () => text.value, "Kopiert ✓"),
+    createButton("Gruppeneinteilung als Markdown kopieren", () => markdown, "Markdown kopiert ✓"),
+    feedback,
+  );
   box.append(label, text, actions);
   return box;
 }
