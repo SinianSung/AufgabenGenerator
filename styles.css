@@ -368,6 +368,12 @@ textarea {
   margin-bottom: 18px;
 }
 
+.teacher-rating-grid {
+  margin: -8px 0 18px;
+  font-size: 1.2rem;
+  word-spacing: 0.6em;
+}
+
 .teacher-exercise,
 .teacher-solution {
   margin-bottom: 24px;

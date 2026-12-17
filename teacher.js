@@ -5,6 +5,7 @@ const teacherGenerateButton = document.querySelector("#teacher-generate-button")
 const teacherPdfButton = document.querySelector("#teacher-pdf-button");
 const teacherOutput = document.querySelector("#teacher-output");
 const selfAssessmentCheckbox = document.querySelector("#self-assessment");
+const ratingGridCheckbox = document.querySelector("#rating-grid");
 
 function populateTeacherExerciseSelector() {
   const semester = semesters.find((item) => item.id === semesterSelector.value);
@@ -36,7 +37,7 @@ function populateTeacherTopicSelector() {
   }
 }
 
-function createTeacherDocument(students, selectedExercise, exerciseCount, includeSelfAssessment = false) {
+function createTeacherDocument(students, selectedExercise, exerciseCount, includeSelfAssessment = false, includeRating = false) {
   const documentFragment = document.createDocumentFragment();
   const generatedByStudent = students.map((name) => ({
     name,
@@ -51,6 +52,13 @@ function createTeacherDocument(students, selectedExercise, exerciseCount, includ
     const heading = document.createElement("h2");
     heading.textContent = student.name;
     sheet.append(heading);
+    if (includeRating) {
+      // Grid for the teacher to tick: points 0 to 3, right under the name.
+      const rating = document.createElement("p");
+      rating.className = "teacher-rating-grid";
+      rating.textContent = "0:☐ 1:☐ 2:☐ 3:☐";
+      sheet.append(rating);
+    }
 
     student.exercises.forEach(([exercise], exerciseIndex) => {
       const exerciseArticle = document.createElement("article");
@@ -138,7 +146,7 @@ function generateTeacherDocument() {
   }
 
   try {
-    const generatedDocument = createTeacherDocument(studentNames, selectedExercise, exerciseCount, selfAssessmentCheckbox.checked);
+    const generatedDocument = createTeacherDocument(studentNames, selectedExercise, exerciseCount, selfAssessmentCheckbox.checked, ratingGridCheckbox.checked);
     teacherOutput.replaceChildren(generatedDocument);
     teacherPdfButton.disabled = false;
     status.textContent = `${exerciseCount} ${exerciseCount === 1 ? "Aufgabe" : "Aufgaben"} für ${studentNames.length} Schüler erstellt. Kontrollieren Sie die Aufgaben und klicken Sie dann auf «PDF erstellen».`;
