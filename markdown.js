@@ -35,7 +35,7 @@ function renderMarkdown(container, source, image = null) {
       }
       const [a, b, c] = coefficients;
       outputContainer.append(quadraticDirective[1] === "grid"
-        ? renderQuadraticGrid(a, b, c)
+        ? renderQuadraticGrid()
         : renderQuadraticFunctionGraph(a, b, c));
       index += 1;
       continue;
@@ -213,35 +213,6 @@ function graphAxisRange(minimum, maximum, targetTicks = 8) {
   };
 }
 
-function getQuadraticGraphBounds(a, b, c) {
-  const evaluate = (x) => a * x ** 2 + b * x + c;
-  const vertexX = -b / (2 * a);
-  const vertexY = evaluate(vertexX);
-  const discriminant = b ** 2 - 4 * a * c;
-  const xValues = [0, vertexX];
-  if (discriminant >= 0) {
-    const root = Math.sqrt(discriminant);
-    xValues.push((-b - root) / (2 * a), (-b + root) / (2 * a));
-  }
-
-  const xMinimum = Math.min(...xValues);
-  const xMaximum = Math.max(...xValues);
-  const xPadding = Math.max(1, (xMaximum - xMinimum) * 0.1);
-  const xRange = graphAxisRange(xMinimum - xPadding, xMaximum + xPadding);
-  const yValues = [0, vertexY, evaluate(xRange.minimum), evaluate(xRange.maximum)];
-  const yMinimum = Math.min(...yValues);
-  const yMaximum = Math.max(...yValues);
-  const yPadding = Math.max(1, (yMaximum - yMinimum) * 0.1);
-  const yRange = graphAxisRange(yMinimum - yPadding, yMaximum + yPadding);
-
-  return {
-    xMinimum: xRange.minimum,
-    xMaximum: xRange.maximum,
-    yMinimum: yRange.minimum,
-    yMaximum: yRange.maximum
-  };
-}
-
 // `step`: fixed grid spacing (e.g. 1 for reading off points), or { x, y } for each axis
 // separately (null = automatic); otherwise chosen automatically.
 function createCoordinatePlane(bounds, graphClass, ariaLabel, step = null, axisNames = ["x", "y"]) {
@@ -411,38 +382,43 @@ function renderLinearFunctionGraph(lines) {
   return graph.svg;
 }
 
-function renderQuadraticGrid(a, b, c) {
+// Fixed grid from -5 to 5 in both directions (unit steps) for the parabola sketches.
+const quadraticGraphBounds = { xMinimum: -5, xMaximum: 5, yMinimum: -5, yMaximum: 5 };
+
+function renderQuadraticGrid() {
   return createCoordinatePlane(
-    getQuadraticGraphBounds(a, b, c),
+    quadraticGraphBounds,
     "coordinate-plane",
-    "Leeres Koordinatensystem zum Skizzieren einer Parabel"
+    "Leeres Koordinatensystem zum Skizzieren einer Parabel",
+    1
   ).svg;
 }
 
 function renderQuadraticFunctionGraph(a, b, c) {
   const graph = createCoordinatePlane(
-    getQuadraticGraphBounds(a, b, c),
+    quadraticGraphBounds,
     "coordinate-plane parabola-graph",
-    "Graph der quadratischen Funktion"
+    "Graph der quadratischen Funktion",
+    1
   );
   const { add, xRange, xPosition, yPosition } = graph;
-  const points = [];
+  const { minimum, maximum } = xRange;
   const sampleCount = 500;
-  for (let index = 0; index <= sampleCount; index += 1) {
-    const x = xRange.minimum + (xRange.maximum - xRange.minimum) * index / sampleCount;
-    const y = a * x ** 2 + b * x + c;
-    points.push(`${xPosition(x)},${yPosition(y)}`);
-  }
-  add("polyline", {
-    class: "parabola-curve",
-    points: points.join(" "),
-    fill: "none",
-    stroke: "#235db5",
-    "stroke-width": 3
-  });
+  addClippedCurve(
+    graph,
+    (x) => a * x ** 2 + b * x + c,
+    Array.from({ length: sampleCount + 1 }, (_, index) => minimum + (maximum - minimum) * index / sampleCount),
+    { class: "parabola-curve", stroke: "#235db5", "stroke-width": 3 }
+  );
 
   const vertexX = -b / (2 * a);
   const vertexY = a * vertexX ** 2 + b * vertexX + c;
+  const discriminant = b ** 2 - 4 * a * c;
+  if (discriminant > 0) {
+    const root = Math.sqrt(discriminant);
+    const zeros = [(-b - root) / (2 * a), (-b + root) / (2 * a)];
+    addGraphPoints(graph, zeros.filter((x) => x >= minimum && x <= maximum).map((x) => [x, 0]));
+  }
   add("circle", {
     class: "parabola-vertex",
     cx: xPosition(vertexX),
@@ -467,9 +443,9 @@ function readingGraphYRange(values) {
   };
 }
 
-// Red curve y = evaluate(x) through the given x values, clipped to the plot area
-// (exponential and logarithm curves leave it very quickly on one side).
-function addClippedCurve(graph, evaluate, xValues) {
+// Curve y = evaluate(x) through the given x values (red unless `style` says otherwise),
+// clipped to the plot area (exponential and logarithm curves leave it very quickly on one side).
+function addClippedCurve(graph, evaluate, xValues, style = {}) {
   const { add, plot, xPosition, yPosition } = graph;
   graphClipCounter += 1;
   const clipId = `graph-clip-${graphClipCounter}`;
@@ -485,7 +461,8 @@ function addClippedCurve(graph, evaluate, xValues) {
     fill: "none",
     stroke: "#c43c35",
     "stroke-width": 2.5,
-    "clip-path": `url(#${clipId})`
+    "clip-path": `url(#${clipId})`,
+    ...style
   });
 }
 

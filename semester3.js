@@ -186,10 +186,15 @@ function scheitelpunktsformSkizzieren() {
 }
 
 function nullpunktsformSkizzieren() {
-  const a = pick(parabolaCoefficients);
-  const x1 = randomInt(-6, 6) / 2;
-  let x2 = x1;
-  while (x2 === x1) x2 = randomInt(-6, 6) / 2;
+  let a;
+  let x1;
+  let x2;
+  // The graph shows -5 to 5: the vertex (y = -a(x1-x2)²/4) must lie clearly inside.
+  do {
+    a = pick(parabolaCoefficients);
+    x1 = randomInt(-6, 6) / 2;
+    x2 = randomInt(-6, 6) / 2;
+  } while (x1 === x2 || Math.abs(a) * (x1 - x2) ** 2 / 4 > 4.5);
   const b = -a * (x1 + x2);
   const c = a * x1 * x2;
   const graphData = [a, b, c].join(",");

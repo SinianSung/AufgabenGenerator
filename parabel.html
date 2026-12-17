@@ -14,23 +14,48 @@
   <style>
     .parameter-row {
       display: grid;
-      grid-template-columns: 1.2rem minmax(0, 1fr) 100px;
+      grid-template-columns: 1rem minmax(0, 1fr) 76px;
       align-items: center;
+      gap: 8px;
+    }
+
+    /* Regler schmal und kompakt unter dem Graphen, damit sie auch im Vollbild bedienbar sind. */
+    #parabola-card .parabola-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
       gap: 14px;
-      max-width: 720px;
+      align-items: start;
+      margin: 10px 0 0;
+      padding: 10px 0 0;
+      border: 0;
+      border-top: 1px solid #dce4ef;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      font-size: 0.9rem;
+    }
+
+    [data-theme="dark"] #parabola-card .parabola-controls {
+      border-top-color: #2c3a4e;
+    }
+
+    .parameter-row input[type="number"] {
+      min-height: 30px;
+      padding: 0 6px;
     }
 
     .form-switch {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px 24px;
-      margin: 0 0 16px;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      margin: 0;
       padding: 0;
       border: 0;
     }
 
     .form-switch legend {
-      margin-bottom: 8px;
+      margin-bottom: 4px;
       padding: 0;
       font-weight: 700;
     }
@@ -57,27 +82,27 @@
     }
 
     .parameter-row + .parameter-row {
-      margin-top: 10px;
+      margin-top: 4px;
     }
 
     .controls .parameter-row label {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1rem;
       font-style: italic;
     }
 
     .parameter-row input[type="range"] {
       width: 100%;
-      min-height: 32px;
+      min-height: 24px;
+      margin: 0;
       accent-color: #235db5;
       cursor: pointer;
     }
 
     .options-row {
       display: flex;
-      gap: 8px 20px;
-      flex-wrap: wrap;
-      margin-top: 14px;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .controls .options-row label {
@@ -145,9 +170,16 @@
       align-items: start;
     }
 
-    .parabola-layout .coordinate-plane {
+    /* Graph und Regler teilen sich dieselbe Breite. */
+    .parabola-main {
+      width: 100%;
       max-width: 640px;
       margin: 0 auto;
+    }
+
+    .parabola-layout .coordinate-plane {
+      max-width: 100%;
+      margin: 0;
     }
 
     .parabola-properties {
@@ -174,22 +206,29 @@
       padding: 0 12px;
     }
 
-    /* Infos ausgeblendet: der Graph bekommt die ganze Breite. */
+    /* Infos ausgeblendet: Graph und Regler bekommen die ganze Breite. */
     #parabola-card.info-collapsed .parabola-layout {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    #parabola-card.info-collapsed .coordinate-plane {
+    #parabola-card.info-collapsed .parabola-main {
       max-width: 720px;
     }
 
     #parabola-card.is-fullscreen .parabola-layout {
-      align-items: center;
+      align-items: start;
     }
 
-    #parabola-card.is-fullscreen .coordinate-plane {
-      max-width: 100%;
-      max-height: calc(100vh - 160px);
+    /* Vollbild: so breit wie möglich, aber die Regler unter dem Graphen (Seitenverhältnis 520:420) bleiben sichtbar. */
+    #parabola-card.is-fullscreen .parabola-main {
+      max-width: max(300px, calc((100vh - 320px) * 520 / 420));
+    }
+
+    /* Schmale Bildschirme: die drei Spalten untereinander. */
+    @media (max-width: 560px) {
+      #parabola-card .parabola-controls {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
 
     @media (max-width: 760px) {
@@ -219,47 +258,6 @@
         oder <i>a</i>, <i>u</i> und <i>v</i> der Scheitelpunktform und beobachten Sie, was mit der Parabel passiert.</p>
     </header>
 
-    <section class="controls" aria-label="Parameter">
-      <fieldset class="form-switch">
-        <legend>Form</legend>
-        <label><input type="radio" name="form" value="grund" checked>
-          <span>Grundform <i>y</i> = <i>ax</i>² + <i>bx</i> + <i>c</i></span></label>
-        <label><input type="radio" name="form" value="scheitel">
-          <span>Scheitelpunktform <i>y</i> = <i>a</i>(<i>x</i> − <i>u</i>)² + <i>v</i></span></label>
-        <span id="form-hint" class="form-hint" role="status"></span>
-      </fieldset>
-      <div class="parameter-row">
-        <label for="slider-a">a</label>
-        <input id="slider-a" type="range" min="-5" max="5" step="0.1" value="1">
-        <input id="value-a" type="number" step="0.1" value="1" aria-label="Wert von a">
-      </div>
-      <div class="parameter-row">
-        <label for="slider-b">b</label>
-        <input id="slider-b" type="range" min="-10" max="10" step="0.5" value="0">
-        <input id="value-b" type="number" step="0.5" value="0" aria-label="Wert von b">
-      </div>
-      <div class="parameter-row">
-        <label for="slider-c">c</label>
-        <input id="slider-c" type="range" min="-10" max="10" step="0.5" value="0">
-        <input id="value-c" type="number" step="0.5" value="0" aria-label="Wert von c">
-      </div>
-      <div class="parameter-row" hidden>
-        <label for="slider-u">u</label>
-        <input id="slider-u" type="range" min="-10" max="10" step="0.5" value="0">
-        <input id="value-u" type="number" step="0.5" value="0" aria-label="Wert von u">
-      </div>
-      <div class="parameter-row" hidden>
-        <label for="slider-v">v</label>
-        <input id="slider-v" type="range" min="-10" max="10" step="0.5" value="0">
-        <input id="value-v" type="number" step="0.5" value="0" aria-label="Wert von v">
-      </div>
-      <div class="options-row">
-        <label><input id="show-points" type="checkbox" checked> Besondere Punkte</label>
-        <label><input id="show-axis" type="checkbox" checked> Symmetrieachse</label>
-        <label><input id="show-reference" type="checkbox"> Vergleich mit y = x²</label>
-      </div>
-    </section>
-
     <section id="parabola-card" class="output-card fullscreen-target" aria-label="Darstellung">
       <div class="fullscreen-bar">
         <button id="toggle-info" class="info-toggle" type="button" aria-expanded="true"
@@ -269,7 +267,51 @@
       <div id="parabola-equation" class="parabola-equation"></div>
       <p id="parabola-note" class="parabola-note" role="status"></p>
       <div class="parabola-layout">
-        <div id="parabola-graph"></div>
+        <div class="parabola-main">
+          <div id="parabola-graph"></div>
+          <div class="controls parabola-controls" role="group" aria-label="Parameter">
+            <fieldset class="form-switch">
+              <legend>Form</legend>
+              <label><input type="radio" name="form" value="grund" checked>
+                <span>Grundform <i>y</i> = <i>ax</i>² + <i>bx</i> + <i>c</i></span></label>
+              <label><input type="radio" name="form" value="scheitel">
+                <span>Scheitelpunktform <i>y</i> = <i>a</i>(<i>x</i> − <i>u</i>)² + <i>v</i></span></label>
+              <span id="form-hint" class="form-hint" role="status"></span>
+            </fieldset>
+            <div class="parameter-rows">
+              <div class="parameter-row">
+                <label for="slider-a">a</label>
+                <input id="slider-a" type="range" min="-5" max="5" step="0.1" value="1">
+                <input id="value-a" type="number" step="0.1" value="1" aria-label="Wert von a">
+              </div>
+              <div class="parameter-row">
+                <label for="slider-b">b</label>
+                <input id="slider-b" type="range" min="-10" max="10" step="0.5" value="0">
+                <input id="value-b" type="number" step="0.5" value="0" aria-label="Wert von b">
+              </div>
+              <div class="parameter-row">
+                <label for="slider-c">c</label>
+                <input id="slider-c" type="range" min="-10" max="10" step="0.5" value="0">
+                <input id="value-c" type="number" step="0.5" value="0" aria-label="Wert von c">
+              </div>
+              <div class="parameter-row" hidden>
+                <label for="slider-u">u</label>
+                <input id="slider-u" type="range" min="-10" max="10" step="0.5" value="0">
+                <input id="value-u" type="number" step="0.5" value="0" aria-label="Wert von u">
+              </div>
+              <div class="parameter-row" hidden>
+                <label for="slider-v">v</label>
+                <input id="slider-v" type="range" min="-10" max="10" step="0.5" value="0">
+                <input id="value-v" type="number" step="0.5" value="0" aria-label="Wert von v">
+              </div>
+            </div>
+            <div class="options-row">
+              <label><input id="show-points" type="checkbox" checked> Besondere Punkte</label>
+              <label><input id="show-axis" type="checkbox" checked> Symmetrieachse</label>
+              <label><input id="show-reference" type="checkbox"> Vergleich mit y = x²</label>
+            </div>
+          </div>
+        </div>
         <dl id="parabola-properties" class="parabola-properties"></dl>
       </div>
     </section>
