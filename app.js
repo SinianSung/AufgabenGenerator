@@ -340,8 +340,20 @@ if (semesterSelector && selector && exerciseCountInput && generateButton && pdfB
     for (const resultCard of outputsContainer.querySelectorAll(".result-card")) {
       printResultsContainer.append(resultCard.cloneNode(true));
     }
+    // On the printout the page title is the name of the exercise (also the suggested PDF file name).
+    const pageTitle = document.querySelector("main h1");
+    const originalHeading = pageTitle?.textContent;
+    const originalDocumentTitle = document.title;
+    if (pageTitle && lastGenerated) {
+      pageTitle.textContent = lastGenerated.exercise.label;
+      document.title = lastGenerated.exercise.label;
+    }
     window.addEventListener("afterprint", () => {
       printResultsContainer.replaceChildren();
+      if (pageTitle && lastGenerated) {
+        pageTitle.textContent = originalHeading;
+        document.title = originalDocumentTitle;
+      }
     }, { once: true });
     window.print();
   });
