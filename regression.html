@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AufgabenGenerator – Regressionsgerade</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+  <script defer src="markdown.js"></script>
+  <script defer src="daten.js"></script>
+  <script defer src="regression.js"></script>
+  <script defer src="vollbild.js"></script>
+  <style>
+    .regression-controls textarea {
+      min-height: 110px;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .regression-controls textarea[aria-invalid="true"] {
+      border-color: #c43c35;
+    }
+
+    .regression-controls .data-help {
+      margin: 8px 0 0;
+      color: #526075;
+      font-size: 0.9rem;
+    }
+
+    .regression-message {
+      min-height: 1.3em;
+      margin: 6px 0 0;
+      color: #a12e2e;
+    }
+
+    .example-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .example-row button {
+      min-height: 34px;
+      padding: 2px 12px;
+      font-size: 0.92rem;
+    }
+
+    .options-row {
+      display: flex;
+      align-items: center;
+      gap: 8px 24px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 14px;
+      border-top: 1px solid #dce4ef;
+    }
+
+    .regression-controls .options-row label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-weight: 400;
+    }
+
+    .own-line-controls {
+      max-width: 760px;
+      margin-top: 14px;
+    }
+
+    .own-line-controls[hidden] {
+      display: none;
+    }
+
+    .parameter-row {
+      display: grid;
+      grid-template-columns: 1.2rem minmax(0, 1fr) 110px;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .parameter-row + .parameter-row {
+      margin-top: 10px;
+    }
+
+    .controls .parameter-row label {
+      margin: 0;
+      font-size: 1.15rem;
+      font-style: italic;
+    }
+
+    .parameter-row input[type="range"] {
+      width: 100%;
+      min-height: 32px;
+      accent-color: #6d28d9;
+      cursor: pointer;
+    }
+
+    .own-line-controls button {
+      min-height: 38px;
+      margin-top: 12px;
+    }
+
+    .regression-equation {
+      margin: 0 0 12px;
+      font-size: 1.35rem;
+      text-align: center;
+    }
+
+    .regression-equation:empty {
+      display: none;
+    }
+
+    .regression-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(250px, 2fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .regression-scene {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      max-height: calc(100vh - 140px);
+      margin: 0 auto;
+      border: 1px solid #dce4ef;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .regression-scene .reg-point {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .regression-hint {
+      margin: 8px 0 0;
+      color: #526075;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .regression-properties {
+      margin: 0;
+    }
+
+    .regression-properties dt {
+      font-weight: 700;
+    }
+
+    .regression-properties dd {
+      margin: 2px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #dce4ef;
+    }
+
+    /* Farbmarken wie im Diagramm (Legende) */
+    .regression-properties dt[data-term="Mittelpunkt"]::before,
+    .regression-properties dt[data-term="Abweichungsquadrate"]::before,
+    .regression-properties dt[data-term="Eigene Gerade"]::before {
+      content: "";
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: #1c8a4a;
+    }
+
+    .regression-properties dt[data-term="Abweichungsquadrate"]::before {
+      height: 4px;
+      border-radius: 0;
+      margin-bottom: 3px;
+      background: #d97706;
+    }
+
+    .regression-properties dt[data-term="Eigene Gerade"]::before {
+      height: 4px;
+      border-radius: 0;
+      margin-bottom: 3px;
+      background: #6d28d9;
+    }
+
+    .fullscreen-bar .info-toggle {
+      width: auto;
+      margin-right: 8px;
+      padding: 0 12px;
+    }
+
+    #regression-card.info-collapsed .regression-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    #regression-card.is-fullscreen .regression-layout {
+      align-items: center;
+    }
+
+    #regression-card.is-fullscreen .regression-scene {
+      max-width: 100%;
+      max-height: calc(100vh - 170px);
+    }
+
+    [data-theme="dark"] .regression-controls .data-help,
+    [data-theme="dark"] .regression-hint {
+      color: #a5b3c7;
+    }
+
+    [data-theme="dark"] .regression-message {
+      color: #ff8a8a;
+    }
+
+    [data-theme="dark"] .options-row {
+      border-top-color: #2c3a4e;
+    }
+
+    [data-theme="dark"] .regression-properties dd {
+      border-bottom-color: #2c3a4e;
+    }
+
+    @media (max-width: 760px) {
+      .regression-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="site-nav" aria-label="Hauptnavigation">
+    <a class="site-nav-brand" href="index.html">AufgabenGenerator</a>
+    <div class="site-nav-links">
+      <a href="index.html">Start</a>
+      <a href="generator.html">Individuell</a>
+      <a href="teacher.html">Ganze Klasse</a>
+      <a href="groups.html">Gruppen</a>
+      <a href="visualisierungen.html">Visualisierungen</a>
+    </div>
+  </nav>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Mathematik · Visualisierungen</p>
+      <h1>Regressionsgerade</h1>
+      <p class="intro">Geben Sie Punkte ein oder ziehen Sie sie im Diagramm. Die Regressionsgerade ist die Gerade, bei der
+        die Summe der Abweichungsquadrate am kleinsten ist. Zeichnen Sie eine eigene Gerade und vergleichen Sie.</p>
+    </header>
+
+    <section class="controls regression-controls" aria-label="Eingabe">
+      <label for="regression-input">Punkte (ein Punkt pro Zeile: x, y)</label>
+      <textarea id="regression-input" rows="6" spellcheck="false">1, 2.3
+2, 2.9
+3, 4.1
+4, 4.4
+5, 6.2
+6, 6.1
+7, 7.9
+8, 9.2
+9, 8.8
+10, 11.5</textarea>
+      <p class="data-help">Dezimalpunkt statt Komma, z. B. <code>3.5</code>. Trennzeichen: Komma, Strichpunkt oder
+        Leerraum.</p>
+      <p id="regression-message" class="regression-message" role="status" aria-live="polite"></p>
+      <div class="example-row">
+        <button id="random-points" type="button">Zufallsdaten</button>
+        <span>Beispiele:</span>
+        <button type="button" data-example="0">Körpergrösse</button>
+        <button type="button" data-example="1">Heizöl</button>
+        <button type="button" data-example="2">Ausreisser</button>
+        <button type="button" data-example="3">Kein Zusammenhang</button>
+      </div>
+      <div class="options-row">
+        <label><input id="show-residuals" type="checkbox"> Abweichungen</label>
+        <label><input id="show-squares" type="checkbox"> Quadrate</label>
+        <label><input id="show-mean" type="checkbox"> Mittelpunkt</label>
+        <label><input id="show-own" type="checkbox"> Eigene Gerade</label>
+      </div>
+      <div id="own-line-controls" class="own-line-controls" hidden>
+        <div class="parameter-row">
+          <label for="own-m">m</label>
+          <input id="own-m" type="range" min="-5" max="5" step="0.01" value="0">
+          <input id="own-m-number" type="number" step="any" value="0" aria-label="Steigung m der eigenen Geraden">
+        </div>
+        <div class="parameter-row">
+          <label for="own-q">q</label>
+          <input id="own-q" type="range" min="-50" max="50" step="0.1" value="0">
+          <input id="own-q-number" type="number" step="any" value="0" aria-label="Achsenabschnitt q der eigenen Geraden">
+        </div>
+        <button id="best-line" type="button">Regressionsgerade übernehmen</button>
+      </div>
+    </section>
+
+    <section id="regression-card" class="output-card fullscreen-target" aria-label="Darstellung">
+      <div class="fullscreen-bar">
+        <button id="toggle-info" class="info-toggle" type="button" aria-expanded="true"
+          aria-controls="regression-properties">Infos ausblenden</button>
+        <button type="button" data-fullscreen-target="#regression-card">Vollbild</button>
+      </div>
+      <div id="regression-equation" class="regression-equation"></div>
+      <div class="regression-layout">
+        <div>
+          <svg id="regression-scene" class="regression-scene" role="img" aria-label="Streudiagramm"></svg>
+          <p class="regression-hint">Ziehen Sie einen Punkt mit der Maus oder dem Finger und beobachten Sie die Gerade.</p>
+        </div>
+        <dl id="regression-properties" class="regression-properties"></dl>
+      </div>
+    </section>
+  </main>
+</body>
+
+</html>
