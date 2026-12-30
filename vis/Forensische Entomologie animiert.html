@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8">
+<title>Forensische Entomologie animiert</title>
+<meta name="claude:search" content="Animation für den Mathematikunterricht: Wie verraten Fliegen, seit wann jemand tot ist? In acht Schritten von der Entwicklung der Schmeissfliege über Gradtage und die Fläche unter der Temperaturkurve (Unter- und Obersumme, Integral) zum Zeitpunkt der Eiablage, mit Unsicherheit und Grenzen des Modells. Mit Abspielen, Zeitleiste und einem Modus mit eigenen Werten. Integralrechnung, Forensik, Wärmesumme.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1518);--ink:light-dark(#142026,#eef3f5);--mut:light-dark(#566870,#a3b3ba);--grid:light-dark(#dde5e8,#2a373d);--band:light-dark(#0c4a5e,#0a3645);--heat:light-dark(#b34a00,#ff9a4d);--line:light-dark(#08708f,#6fcbe6);--soft:light-dark(#edf3f5,#1a2429)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:27px}p{margin:0;max-width:66ch}
+.w{padding-inline:max(16px,calc((100% - 1200px)/2))}
+header{background:var(--band);color:#fff;padding-block:16px}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px 28px;padding-block:14px 6px}
+#plot{height:clamp(300px,calc(100vh - 235px),600px)}
+svg{display:block;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+svg text{font:500 15px Barlow,system-ui,sans-serif;fill:var(--mut)}
+svg .b{fill:var(--ink);font-weight:600;font-size:17px}svg .big{fill:var(--ink);font-weight:600;font-size:25px}
+svg .l{fill:var(--line);font-weight:600;font-size:17px}svg .r{fill:var(--heat);font-weight:600;font-size:17px}
+svg .halo{stroke:var(--bg);stroke-width:5px;paint-order:stroke;stroke-linejoin:round}
+#side{display:flex;flex-direction:column;gap:12px}
+#cap{min-height:205px}#cap p{margin-top:8px}
+#fig{flex:1;min-height:230px}
+#bar{padding-block:6px 20px}
+#steps{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+button{font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer;white-space:nowrap;flex:none}
+button[aria-current=step]{background:var(--band);color:#fff}
+#play{background:var(--line);color:light-dark(#fff,#14191c);width:124px}
+:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.row{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+#seek{flex:1 1 200px}input[type=range]{height:44px;accent-color:var(--line);width:100%;margin:0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--line)}label{display:flex;gap:10px;align-items:center;min-height:44px}
+#free{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}#free label{white-space:nowrap}#free span{flex:none}#free[hidden]{display:none}
+#calc{background:var(--soft);padding-block:36px}
+#calc>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px 48px}
+#calc p{margin-top:12px}.f{font-size:19px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--grid)}th{font-weight:600;vertical-align:bottom;line-height:1.2}tfoot td{font-weight:600;border:0}
+footer{padding-block:20px;color:var(--mut);font-size:15px}footer p{max-width:90ch}
+@media(max-width:859px){#stage{grid-template-columns:minmax(0,1fr)}#plot{height:clamp(290px,46vh,480px)}#side{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:4px 20px}#calc>div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:559px){#side{display:flex}#cap{min-height:0}#free{grid-template-columns:1fr}table{font-size:14px}}
+
+</style></head><body>
+<header class="w"><h1>Seit wann liegt die Leiche hier?</h1><p>Mit Fliegen, Temperaturen und einem Integral zurück zur Eiablage</p></header>
+<main>
+<div class="w"><div id="stage">
+<div id="plot"><svg id="c" role="img" aria-label="Animierte Zeichnung zum aktuellen Schritt"></svg></div>
+<div id="side"><div id="cap" aria-live="polite"><h2 id="ct"></h2><p id="cx"></p></div><div id="fig"><svg id="g" aria-hidden="true"></svg></div></div>
+</div>
+<div id="bar">
+<div class="row"><button id="play">Abspielen</button><input id="seek" type="range" min="0" step="0.05" value="0" aria-label="Zeitleiste"><label><input type="checkbox" id="halt">Nach jedem Schritt anhalten</label></div>
+<div id="free" hidden>
+<label><span>Mittlere Temperatur</span><input id="fm" type="range" min="6" max="25" step="0.5"></label>
+<label><span>Schwankung ±</span><input id="fa" type="range" min="0" max="10" step="0.5"></label>
+<label><span>Wärmesumme S</span><input id="fs" type="range" min="20" max="388" step="1"></label></div>
+<div id="steps"></div>
+</div></div>
+<section id="calc" class="w"><div><div><h2>Zum Nachrechnen</h2>
+<p>Gesucht ist der Zeitpunkt a der Eiablage. Zwischen a und dem Fund b muss die Fläche zwischen Temperaturkurve und Basistemperatur gleich der Wärmesumme S sein.</p>
+<p class="f">∫<sub>a</sub><sup>b</sup> (T(t) − 2) dt = S</p>
+<p>Ohne Integral geht es mit den Tagesmitteln: Man zählt vom Fundtag rückwärts, bis S erreicht ist. Das gilt, solange die Temperatur nie unter 2 °C fällt.</p>
+<p id="ex"></p></div>
+<div><table id="tab"></table></div></div></section>
+</main>
+<footer class="w"><p>Fall und Temperaturen sind für den Unterricht erfunden. Die Werte zur Fliegenart Calliphora vicina (Basistemperatur 2 °C, 388 Gradtage bis zur fertigen Fliege, rund 43 % davon bis zur Verpuppung bei 20 °C, gemessene Dauern) stammen aus <a href="https://link.springer.com/article/10.1007/s00414-021-02704-x" style="color:var(--line)">dieser Studie zur Altersbestimmung von Fliegenpuppen</a>. Der Anteil des Eistadiums ist grob gerundet, nach <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4830879/" style="color:var(--line)">Messungen an Fliegeneiern</a>. Die Spanne von ± 10 % ist eine Annahme für den Unterricht.</p></footer>
+<script>{
+const $=i=>document.getElementById(i);
+const z=(v,d=0)=>v.toFixed(d).replace('.',',').replace('-','−');
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v)},mix=(a,b,k)=>a+(b-a)*k;
+
+// ---------- Biologie (Calliphora vicina)
+const TB=2,SF=388,PE=.05,PP=.43,SP=Math.round(SF*PP);   // Basistemperatur, Gradtage bis Fliege, Anteil Ei, Anteil bis Verpuppung
+
+// ---------- Fall: x in Tagen, x = 0 ist der 4. Mai, 0 Uhr. MID = ungefähre Temperatur am Mittag des Tages ohne Tagesgang
+const MID=[13,14,15,15.5,14,12,9,8.5,10.2,13,15.5,17,18,17.5,16,15.5,16,16],AMP=4.5,XB=16.5,XM=17;
+const base=x=>{const q=Math.max(0,Math.min(MID.length-1.001,x-.5)),i=Math.floor(q);return mix(MID[i],MID[i+1],ease(q-i))};
+const temp=x=>base(x)+AMP*Math.cos(2*Math.PI*(x-15/24));
+const integ=(f,a,b)=>{const n=Math.max(2,Math.ceil((b-a)*96)),h=(b-a)/n;let s=0;for(let i=0;i<n;i++)s+=Math.max(0,f(a+(i+.5)*h)-TB);return s*h};
+const back=(f,b,S)=>{let s=0,x=b;const h=1/480;while(s<S&&b-x<400){s+=Math.max(0,f(x-h/2)-TB)*h;x-=h}return x};
+const XE=back(temp,XB,SP),S1=Math.round(SP*.9),S2=Math.round(SP*1.1),X1=back(temp,XB,S1),X2=back(temp,XB,S2);
+const day=x=>`${4+Math.floor(x)}. Mai`,hour=x=>Math.round((x-Math.floor(x))*24)+' Uhr';
+const ZA=9,ZB=12;       // drei Tage für die Unter- und Obersumme
+const MEAS=[['10 °C',10,69],['5 bis 15 °C',10,59],['20 °C',20,21],['15 bis 25 °C',20,20]];
+const dur=T=>SF/(T-TB);
+
+// ---------- Drehbuch
+const S=[
+{b:'Fliegen',d:12,t:'Die Fliege ist eine Uhr',x:'Schmeissfliegen finden eine Leiche oft schon nach kurzer Zeit und legen dort Eier. Daraus schlüpfen Maden, sie wachsen, verpuppen sich und werden zu Fliegen. Wer das Stadium erkennt, weiss ungefähr, wie lange die Eier schon da sind.'},
+{b:'Wärme',d:13,t:'Die Uhr läuft bei Wärme schneller',x:'Insekten sind wechselwarm. Drei Gelege starten gleichzeitig, bei 10, 15 und 20 °C. Im Modell wächst das Tempo linear mit der Temperatur. Unter 2 °C, der Basistemperatur, steht die Entwicklung still.'},
+{b:'Gradtage',d:14,t:'Die Fläche bleibt gleich',x:'Wir multiplizieren die Grade über 2 °C mit den Tagen. Ob warm und kurz oder kühl und lang: Das Rechteck hat immer dieselbe Fläche. Sie heisst Wärmesumme und wird in Gradtagen gemessen. Die Ecke wandert auf einer Hyperbel.'},
+{b:'Der Fall',d:11,t:'Fund am 20. Mai, 12 Uhr',x:`Bei der Leiche liegen frisch verpuppte Maden, noch keine leeren Hüllen. Bis zur Verpuppung braucht es etwa 43 % der 388 Gradtage, also S = ${SP}. Nur war die Temperatur nicht konstant: Sie schwankt mit Tag, Nacht und Wetter.`},
+{b:'Fläche',d:16,t:'Vom Rechteck zum Integral',x:'Wir zoomen auf drei Tage. Rechtecke unter der Kurve ergeben die Untersumme, Rechtecke bis über die Kurve die Obersumme. Je schmaler sie werden, desto näher rücken beide zusammen. Dazwischen liegt das Integral.'},
+{b:'Rückwärts',d:13,t:'Rückwärts bis zur Eiablage',x:`Vom Fund aus füllen wir die Fläche nach links, bis ${SP} Gradtage erreicht sind. Dort liegt der Zeitpunkt der Eiablage: ${day(XE)}, etwa ${hour(XE)}. Die Person war also höchstwahrscheinlich spätestens dann tot.`},
+{b:'Unsicherheit',d:10,t:'Ein Intervall statt eines Zeitpunkts',x:`Nicht jede Made ist gleich schnell, und am Fundort war es vielleicht wärmer als an der Wetterstation. Rechnen wir mit ± 10 %, also ${S1} bis ${S2} Gradtagen, dann liegt die Eiablage zwischen dem ${day(X2)} und dem ${day(X1)}.`},
+{b:'Grenzen',d:11,t:'Bei Kälte geht die Uhr falsch',x:'Im Labor gemessen: Bei 20 °C passt das lineare Modell gut. Bei 10 °C dauert die Entwicklung aber 69 statt 49 Tage. Wer hier linear rechnet, schätzt die Zeit zu kurz. Fachleute wählen darum Vergleichsdaten mit ähnlicher Temperatur.'}];
+let T=0;for(const s of S){s.a=T;T+=s.d}
+const N=S.length;
+const freeTxt={t:'Stell deine eigene Uhr',x:'Verändere Temperatur, Schwankung und Wärmesumme. Wann ändert die Schwankung das Ergebnis, wann nicht? Tipp: Beobachte, was geschieht, wenn die Nächte kälter als 2 °C werden.'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let t=0,free=false,fm=15,fa=5,fs=SP,on=false,last=0,shown=-1;
+$('seek').max=T;
+$('steps').innerHTML=S.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.b}</button>`).join('')+`<button data-i="${N}">Selbst probieren</button>`;
+const at=v=>{let k=N-1;while(k&&v<S[k].a-1e-6)k--;return k};
+
+// ---------- Zeichenhilfen
+const line=(a,b,s)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${s}/>`;
+const text=(x,y,s,c='',a='start',o=1)=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}" opacity="${o}">${s}</text>`;
+const rect=(x,y,w,h,s)=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" ${s}/>`;
+const poly=(p,s,close=true)=>`<path d="M${p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}${close?'Z':''}" ${s}/>`;
+const INK='stroke="var(--ink)" stroke-width="2"',GRID='stroke="var(--grid)" stroke-width="1.5"',DASH='stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 5"',CURVE='fill="none" stroke="var(--heat)" stroke-width="3" stroke-linejoin="round"';
+
+// Tier im Stadium p (0 = Ei, 1 = Fliege), s = Länge in Pixeln, w = Zeit für die Bewegung
+function creature(cx,cy,s,p,w=0){
+  const g=i=>`<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${(s/100).toFixed(3)})">${i}</g>`;
+  if(p<PE)return g([[-20,6,-20],[-9,-6,10],[2,7,-8],[12,-5,-25],[22,8,12],[-2,-16,4],[8,18,-5]].map(e=>`<ellipse cx="${e[0]}" cy="${e[1]}" rx="11" ry="4" transform="rotate(${e[2]} ${e[0]} ${e[1]})" fill="#fbf3dc" stroke="#a08450" stroke-width="1.4"/>`).join(''));
+  if(p<PP){ // Made: vorne (rechts) spitz, hinten stumpf
+    const q=(p-PE)/(PP-PE),L=mix(26,96,Math.min(1,q*1.25)),up=[],lo=[],seg=[];
+    for(let i=0;i<=24;i++){const k=i/24,r=L*.125*Math.pow(Math.sin(Math.PI*Math.min(1,.16+k*.84)),.6)*(1-.45*k),x=(k-.5)*L*(1+.03*Math.sin(w*4)),y=Math.sin(k*4-w*4)*L*.035;up.push([x,y-r]);lo.unshift([x,y+r]);if(i>1&&i<23&&i%2==0)seg.push(line([x,y-r*.95],[x,y+r*.95],'stroke="#b8985a" stroke-width="1.1"'))}
+    return g(poly([...up,...lo],'fill="#f6e8c3" stroke="#a08450" stroke-width="1.8" stroke-linejoin="round"')+seg.join('')+`<circle cx="${L*.485}" cy="${Math.sin(4-w*4)*L*.035}" r="${L*.018}" fill="#3a2a16"/>`)}
+  if(p<1){ // Tönnchenpuppe, wird rasch dunkler
+    const k=clamp((p-PP)/.08),c=[[246,232,195],[142,72,32]],f=`rgb(${[0,1,2].map(i=>Math.round(mix(c[0][i],c[1][i],k))).join()})`;
+    return g(`<rect x="-42" y="-17" width="84" height="34" rx="25" ry="17" fill="${f}" stroke="#7a4a22" stroke-width="1.8"/>`+[-28,-18,-8,2,12,22,31].map(x=>{const h=17*Math.sqrt(Math.max(0,1-Math.pow(Math.abs(x)/43,3.2)));return`<path d="M${x} ${-h}Q${x+4} 0 ${x} ${h}" fill="none" stroke="#5f3515" stroke-width="1.2" opacity=".7"/>`}).join('')+'<path d="M-24 -9Q0 -13 22 -9" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35"/>')}
+  const leg=[[16,1,30,34],[4,1,2,40],[-4,1,-28,38]],f=Math.sin(w*9)*2;
+  return g(leg.map(l=>[1,-1].map(m=>`<path d="M${l[0]} ${m*8}L${mix(l[0],l[2],.55)} ${m*l[3]*.72}L${l[2]} ${m*l[3]}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>`).join('')).join('')
+    +'<ellipse cx="-20" rx="24" ry="17" fill="#1f5f9e"/><path d="M-12 -16Q-8 0 -12 16M-24 -16.5Q-20 0 -24 16.5M-34 -13Q-30 0 -34 13" fill="none" stroke="#0d2f55" stroke-width="2.4"/><path d="M-36 -6Q-22 -12 -8 -9" fill="none" stroke="#a9dcff" stroke-width="3" stroke-linecap="round" opacity=".7"/>'
+    +'<ellipse cx="12" rx="17" ry="15" fill="#3d4d5c"/><path d="M0 -6H26M0 0H28M0 6H26" stroke="#1d2831" stroke-width="2"/>'
+    +'<ellipse cx="34" rx="9" ry="13" fill="#2c353c"/><ellipse cx="36" cy="-8" rx="7" ry="6.5" fill="#b3261e"/><ellipse cx="36" cy="8" rx="7" ry="6.5" fill="#b3261e"/>'
+    +[1,-1].map(m=>`<g transform="translate(10 ${m*9}) rotate(${m*(-24+f)})"><path d="M0 0C-14 ${m*16} -48 ${m*20} -58 ${m*7}C-56 ${m*-3} -20 ${m*-5} 0 0Z" fill="#bcd3de" fill-opacity=".62" stroke="#5c7480" stroke-width="1.4"/><path d="M-3 ${m*1}Q-28 ${m*9} -54 ${m*8}M-3 0Q-28 ${m*2} -52 ${m*2}" fill="none" stroke="#5c7480" stroke-width="1"/></g>`).join(''))}
+
+// Koordinatensystem mit Temperatur nach oben; x-Beschriftung über Funktion
+function axes(W,H,x0,x1,y1,xl){
+  const L=36,R=W-10,B=H-34,O=26,X=x=>L+(x-x0)/(x1-x0)*(R-L),Y=y=>B-y/y1*(B-O);
+  let o='';for(let v=5;v<=y1;v+=5)o+=line([L,Y(v)],[R,Y(v)],GRID)+text(L-8,Y(v)+5,v,'','end');
+  o+=text(0,14,'°C')+text(L-8,B+5,'0','','end')+line([L,B],[R,B],INK)+xl(X,B);
+  return{o,X,Y,L,R,B,O}}
+const dayTicks=(x0,x1)=>(X,B)=>{const px=X(x0+1)-X(x0),st=px>58?1:px>29?2:4;let o='';for(let d=Math.ceil(x0-.01);d<=x1+.01;d++){o+=line([X(d),B],[X(d),B+5],INK);if(d+.5<x1&&d%st==0)o+=(X(d+.5)>X(x1)-24?text(X(x1)+8,B+22,`${4+d}. Mai`,'','end'):text(X(d+.5),B+22,`${4+d}. Mai`,'','middle'))}return o};
+const baseLine=(A)=>line([A.L,A.Y(TB)],[A.R,A.Y(TB)],'stroke="var(--line)" stroke-width="2" stroke-dasharray="7 5"');
+const curvePts=(A,f,a,b,n)=>{const p=[];for(let i=0;i<=n;i++){const x=mix(a,b,i/n);p.push([A.X(x),A.Y(f(x))])}return p};
+const area=(A,f,a,b,n,s)=>poly([[A.X(a),A.Y(TB)],...curvePts(A,x=>Math.max(TB,f(x)),a,b,n),[A.X(b),A.Y(TB)]],s);
+
+// ---------- Szenen
+function lifeScene(W,H,u){
+  const p=clamp((u-.8)/9.4),x0=14,x1=W-14,y=H*.76,X=v=>mix(x0,x1,v),s=Math.min(W*.62,H*.72,340);
+  let o=creature(W/2,H*.35,s,p,u);
+  const seg=[[0,PE,'#e2c987'],[PE,PP,'#d9a94e'],[PP,1,'#8e4820']];
+  o+=rect(x0,y,x1-x0,16,'fill="var(--grid)"')+seg.map(q=>p>q[0]?rect(X(q[0]),y,X(Math.min(p,q[1]))-X(q[0]),16,`fill="${q[2]}"`):'').join('');
+  o+=[['Ei',0,'start',0],['Made',(PE+PP)/2,'middle',PE],['Puppe',(PP+1)/2,'middle',PP],['Fliege',1,'end',1]].map(q=>text(X(q[1]),y-12,q[0],p>=q[3]?'b halo':'halo',q[2])).join('');
+  o+=line([X(p),y-6],[X(p),y+22],'stroke="var(--ink)" stroke-width="3"');
+  o+=text(X(0),y+42,'Tag 0')+text(X(PP),y+42,`Tag ${z(PP*dur(20))}`,'','middle')+text(X(1),y+42,`Tag ${z(dur(20))}`,'','end');
+  o+=text(0,18,`Bei 20 °C, Tag ${Math.floor(p*dur(20)+.4)}`,'b halo');
+  return o}
+
+const TE=[10,15,20];
+function raceScene(W,H,u){
+  const D=50*clamp((u-1)/10.5),x0=62,x1=W-34,rh=(H-34)/3,s=Math.min(rh*.72,96,W*.2);
+  let o=text(0,18,`Tag ${Math.floor(D)}`,'big');
+  TE.forEach((c,i)=>{const y=34+rh*(i+.8),p=clamp(D/dur(c)),x=mix(x0+s*.3,x1,p);
+    o+=text(0,y+6,c+' °C','r')+rect(x0,y-5,x1-x0,10,'fill="var(--grid)"')+rect(x0,y-5,x-x0,10,'fill="var(--heat)"')+creature(x-(p>=1?s*.42:0),y-s*.36-6,s,p,p<1?u:0);
+    if(p>=1)o+=text(x0+4,y-14,`fertig nach ${z(dur(c))} Tagen`,'b halo')});
+  return o}
+
+const tempAt=u=>u<3.4?20:u<7?mix(20,10,ease((u-3.4)/3.2)):u<11?mix(10,25,ease((u-7.4)/3)):mix(25,15,ease((u-11.2)/1.8));
+function rectScene(W,H,u){
+  const e=(a,b)=>ease((u-a)/(b-a)),c=tempAt(u),A=axes(W,H,0,54,27,(X,B)=>[10,20,30,40,50].map(v=>line([X(v),B],[X(v),B+5],INK)+text(X(v),B+22,v+(v==50?' Tage':''),'',v==50?'middle':'middle')).join(''));
+  const d=dur(c)*e(.8,2.4),{X,Y}=A;let o=A.o;
+  const h=[];for(let v=9.3;v<=27;v+=.3)h.push([X(dur(v)),Y(v)]);
+  o+=poly(h,`fill="none" ${DASH} opacity="${e(3.4,5)}"`,false);
+  o+=rect(X(0),Y(c),X(d)-X(0),Y(TB)-Y(c),'fill="var(--heat)" fill-opacity=".2" stroke="var(--heat)" stroke-width="3"')+baseLine(A);
+  o+=text(A.L+8,Y(TB)-8,W<460?'ab 2 °C':'Basistemperatur 2 °C','l','start');const fl=X(d)>A.R-150;
+  const v=e(2,3);o+=`<g opacity="${v}"><circle cx="${X(d)}" cy="${Y(c)}" r="6" fill="var(--heat)"/>`+text(fl?A.R:X(d)+12,Y(c)-(fl?16:8),`${z(c)} °C, ${z(d,1)} Tage`,'r halo',fl?'end':'start')+text(X(d/2),Y((c+TB)/2)+(c<13?-2:6),W<460?'388':'388 Gradtage','b','middle')+'</g>';
+  return o}
+
+function caseScene(W,H,k,u){
+  const e=(a,b)=>ease((u-a)/(b-a));
+  const zm=k==4?e(.6,2.4):k==5?1-e(0,1.4):0,x0=mix(0,ZA,zm),x1=mix(XM,ZB,zm);
+  const A=axes(W,H,x0,x1,28,dayTicks(x0,x1)),{X,Y}=A,cl=`<clipPath id="cl"><rect x="${A.L}" y="0" width="${A.R-A.L}" height="${A.B}"/></clipPath>`;
+  let o=cl+A.o,i='';
+  const lab=(x,s,c,a,y,op=1)=>text(X(x)+(a=='end'?-8:8),y,s,c+' halo',a,op);
+  if(k==4){
+    const st=[1,.5,.25,.125],j=u<5.4?0:u<8.2?1:u<11?2:3,h=st[j],o1=e(2.6,3.4),o2=e(3.8,4.6);
+    for(let a=ZA;a<ZB-1e-9;a+=h){const b=bounds(a,h);
+      i+=rect(X(a),Y(b[1]),X(a+h)-X(a),Y(b[0])-Y(b[1]),`fill="var(--line)" fill-opacity=".13" stroke="var(--line)" stroke-width="1.5" opacity="${o2}"`)+rect(X(a),Y(b[0]),X(a+h)-X(a),Y(TB)-Y(b[0]),`fill="var(--heat)" fill-opacity=".3" stroke="var(--heat)" stroke-width="1.5" opacity="${o1}"`)}}
+  if(k>=5){
+    const f=k==5?e(1.8,9):1,xs=mix(XB,XE,f);
+    if(f>0)i+=area(A,temp,xs,XB,240,'fill="var(--heat)" fill-opacity=".3"');
+    if(k==6){const v=e(.5,2.2);i+=rect(X(mix(XE,X2,v)),A.O,X(mix(XE,X1,v))-X(mix(XE,X2,v)),A.B-A.O,'fill="var(--line)" fill-opacity=".22"')}
+    if(f>0)i+=line([X(xs),A.O],[X(xs),A.B],'stroke="var(--line)" stroke-width="3"');
+    if(k==5&&f>0&&f<1)i+=text(X(xs)+8,Y(24.6),`${z(integ(temp,xs,XB))} Gradtage`,'b halo');
+    if(k==5&&f>=1)i+=creature(X(XE)-32,Y(24.8),60,0)+text(X(XE)+9,Y(26.4),'Eiablage','l halo')+text(X(XE)+9,Y(26.4)+20,`${day(XE)}, ${hour(XE)}`,'l halo');
+    if(k==6)i+=text(X(X1)+9,Y(26.4),`${day(X2)} bis ${day(X1)}`,'l halo','start',e(2,3))}
+  const g=k==3?e(2.6,7):1;
+  if(g>0)i+=poly(curvePts(A,temp,mix(XB,0,g),XB,k==4?600:340),CURVE,false);
+  const small=W<520;
+  if(k!=4||zm<1){const v=k==4||k==5?1-zm:1;i+=`<g opacity="${v}">`+line([X(XB),A.O],[X(XB),A.B],'stroke="var(--ink)" stroke-width="3"')+(k==3?lab(XB,small?'Fund':'Fund: 20. Mai, 12 Uhr','b','end',Y(26.4),e(.3,1.2)):lab(XB,'Fund','b','end',Y(26.4)))+'</g>'}
+  if(k==3)i+=`<g opacity="${e(.6,1.6)}">`+creature(X(XB)-(small?44:62),Y(24.4)+8,small?52:70,PP+.05)+'</g>';
+  o+=`<g clip-path="url(#cl)">${i}</g>`+baseLine(A);
+  if(k==3)o+=text(A.L+8,Y(TB)-8,'Basistemperatur 2 °C','l halo','start',e(7,8));
+  return o}
+const bounds=(a,h)=>{let lo=99,hi=-99;for(let i=0;i<=48;i++){const v=temp(a+h*i/48);lo=Math.min(lo,v);hi=Math.max(hi,v)}return[lo,hi]};
+const sums=h=>{let l=0,u=0;for(let a=ZA;a<ZB-1e-9;a+=h){const b=bounds(a,h);l+=(b[0]-TB)*h;u+=(b[1]-TB)*h}return[l,u]};
+
+function limitScene(W,H,u){
+  const rh=(H-10)/4,bh=Math.min(17,rh*.2),X=v=>v/69*(W-(W<460?168:190));
+  return MEAS.map((m,i)=>{const y=8+i*rh,v=ease((u-.5-i*1.3)/1.2),w=ease((u-1.2-i*1.3)/1.2),d=dur(m[1]);
+    return text(0,y+14,m[0]+(m[0].includes('bis')?' im Tageswechsel':' konstant'),'b')
+      +rect(0,y+23,X(d)*v,bh,'fill="var(--line)"')+text(X(d)*v+8,y+23+bh/2+6,`Modell ${z(d)} Tage`,'l','start',v)
+      +rect(0,y+26+bh,X(m[2])*w,bh,'fill="var(--heat)"')+text(X(m[2])*w+8,y+26+bh*1.5+6,`gemessen ${m[2]} Tage`,'r','start',w)}).join('')}
+
+const ft=x=>fm+fa*Math.cos(2*Math.PI*(x-15/24));
+function freeScene(W,H){
+  const a=back(ft,.5,fs),n=.5-a,x0=Math.floor(a-.5-n*.04),st=n>60?20:n>24?10:n>9?5:1;
+  const A=axes(W,H,x0,1,36,(X,B)=>{let o='';for(let d=0;d>=x0-.5;d-=st)if(X(d+.5)>50)o+=line([X(d+.5),B],[X(d+.5),B+5],INK)+text(X(d+.5),B+22,d?z(d):'Fund','','middle');return o}),{X,Y}=A;
+  const m=Math.ceil((1-x0)*24);
+  let o=A.o+area(A,ft,a,.5,Math.ceil(n*24),'fill="var(--heat)" fill-opacity=".3"');
+  o+=`<clipPath id="fc"><rect x="${A.L}" y="0" width="${A.R-A.L}" height="${A.B}"/></clipPath><g clip-path="url(#fc)">`+poly(curvePts(A,ft,x0,.5,m),`fill="none" stroke="var(--heat)" stroke-width="${n>40?1.5:2.5}" stroke-linejoin="round"`,false)+'</g>'+baseLine(A);
+  o+=line([X(a),A.O],[X(a),A.B],'stroke="var(--line)" stroke-width="3"')+line([X(.5),A.O],[X(.5),A.B],'stroke="var(--ink)" stroke-width="3"');
+  o+=text(X(a)+9,Y(35)+8,'Eiablage','l halo')+text(X(a)+9,Y(35)+28,`${z(n,1)} Tage vorher`,'l halo');
+  return o}
+
+// ---------- Nebenfigur
+function figure(W,H,k,u){
+  const e=(a,b)=>ease((u-a)/(b-a));H=Math.min(H,270);
+  if(k==0)return'';
+  if(k==1){ // Tempo in Prozent pro Tag gegen die Temperatur
+    const L=30,B=H-30,X=v=>L+v/26*(W-L-8),Y=v=>B-v/6.4*(B-34),r=c=>(c-TB)/SF*100;
+    let o=text(0,14,'Tempo in % der Entwicklung pro Tag')+[2,4,6].map(v=>line([L,Y(v)],[W-6,Y(v)],GRID)+text(L-7,Y(v)+5,v,'','end')).join('')+line([L,B],[W-6,B],INK)+[2,10,15,20].map(v=>text(X(v),B+21,v+'°','','middle')).join('');
+    o+=line([X(TB),B],[X(25),Y(r(25))],'stroke="var(--mut)" stroke-width="2.5"')+`<circle cx="${X(TB)}" cy="${B}" r="6" fill="var(--line)"/>`+TE.map(c=>`<circle cx="${X(c)}" cy="${Y(r(c))}" r="7" fill="var(--heat)"/>`+text(X(c)-10,Y(r(c))-10,z(r(c),1)+' %','r halo','end')).join('');
+    return o}
+  if(k==2){const c=tempAt(u),v=e(2,3);
+    return text(0,24,'(T − 2) · Tage = 388','big')+text(0,62,`(${z(c,1)} − 2) · ${z(dur(c),1)} = 388`,'r','start',v)+text(0,100,'Beispiel: Bei 20 °C dauert es','','start',v)+text(0,122,'388 / 18 = 21,6 Tage.','','start',v)}
+  if(k==3){const x=v=>4+v/SF*(W-10),v=e(7.4,9),y=92;
+    return text(0,24,`S = 0,43 · 388 = ${SP}`,'big','start',e(7,8))+text(0,54,'Gradtage bis zur Verpuppung','','start',e(7,8))
+      +rect(x(0),y,x(SF)-x(0),14,'fill="var(--grid)"')+rect(x(0),y,(x(SP)-x(0))*v,14,'fill="var(--heat)"')
+      +text(x(0),y+34,'0')+text(x(SP),y+34,SP,'r','middle',v)+text(x(SF),y+34,'388','','end')
+      +text(x(0),y+54,'Eiablage')+text(x(SP),y+54,'Puppe','','middle')+text(x(SF),y+54,'Fliege','','end')}
+  if(k==4){const st=[1,.5,.25,.125],nm=['1 Tag','12 h','6 h','3 h'],j=u<5.4?0:u<8.2?1:u<11?2:3,rh=30;
+    let o=text(0,14,'Breite')+text(W*.52,14,'Untersumme','','end')+text(W-4,14,'Obersumme','','end');
+    st.forEach((h,i)=>{if(i>j)return;const q=sums(h),y=44+i*rh,b=i==j;o+=text(0,y,nm[i],b?'b':'')+text(W*.52,y,z(q[0],1),'r','end',i?1:e(2.6,3.4))+text(W-4,y,z(q[1],1),'l','end',i?1:e(3.8,4.6))});
+    o+=line([0,44+3*rh+14],[W-4,44+3*rh+14],GRID)+text(0,44+4*rh+10,`Integral = ${z(integ(temp,ZA,ZB),1)} Gradtage`,'b','start',e(12.4,13.4));
+    return o}
+  if(k==5||k==6){ // Wärmesumme rückwärts ab Fund
+    const L=36,B=H-28,X=x=>L+x/XM*(W-L-8),Y=v=>B-v/215*(B-26),f=k==5?e(1.8,9):1,xs=mix(XB,k==6?0:XE,k==6?1:f),p=[];
+    let s=0,px=XB;p.push([X(XB),Y(0)]);for(let x=XB-.1;x>xs;x-=.1){s+=integ(temp,x,px);px=x;if(s>212)break;p.push([X(x),Y(s)])}
+    let o=text(0,14,'Gradtage bis zum Fund')+[0,100,200].map(v=>line([L,Y(v)],[W-6,Y(v)],v?GRID:INK)+text(L-7,Y(v)+5,v,'','end')).join('');
+    if(k==6){const v=e(.5,2.2);o+=rect(L,Y(S2),X(X1)-L,Y(S1)-Y(S2),`fill="var(--line)" opacity="${.22*v}"`)+rect(X(X2),Y(S1),X(X1)-X(X2),B-Y(S1),`fill="var(--line)" opacity="${.22*v}"`)}
+    o+=line([L,Y(SP)],[k==6||f>=1?X(XE):W-6,Y(SP)],'stroke="var(--line)" stroke-width="2" stroke-dasharray="7 5"');
+    if(k==6||f>=1)o+=line([X(XE),Y(SP)],[X(XE),B],'stroke="var(--line)" stroke-width="2.5"');
+    o+=poly(p,CURVE,false)+text(W-6,Y(SP)-8,`S = ${SP}`,'l halo','end')+[4,8,12,16,20].map(d=>text(X(d-3.5),B+20,d+'.','','middle')).join('');
+    return o}
+  if(k==7){const v=e(6.5,7.6);
+    return text(0,24,'Wärmesumme bei 10 °C','b','start',v)+text(0,56,`(10 − 2) · 69 = ${8*69}`,'big','start',v)+text(0,84,'statt 388 Gradtage','','start',v)}
+  // frei
+  const n=.5-back(ft,.5,fs),sm=fs/(fm-TB),p=fs/SF,nm=p<PE+.005?'Ei kurz vor dem Schlüpfen':p<PP-.003?'Made':p<PP+.04?'frisch verpuppt':p<1?'Puppe':'Fliege geschlüpft';
+  let o=creature(64,40,104,p,0)+text(130,36,nm.length>20?'Ei, fast geschlüpft':nm,'b')+text(130,58,`S = ${fs} Gradtage`,'r');
+  o+=text(0,112,`T = ${z(fm,1)} °C ± ${z(fa,1)} °C`,'b')+text(0,140,`Mit der Kurve: ${z(n,1)} Tage`,'l')+text(0,166,`Nur mit dem Mittel: ${z(sm,1)} Tage`,'b');
+  o+=text(0,192,fm-fa<TB?'Unter 2 °C zählt die Zeit nicht.':'Die Schwankung hebt sich fast auf.');
+  return o}
+
+function draw(){
+  const k=free?N:at(t),u=free?0:t-S[k].a,c=$('c'),g=$('g'),W=c.clientWidth,H=c.clientHeight;
+  if(!W||!H)return;
+  if(shown!==k){shown=k;const s=free?freeTxt:S[k];$('ct').textContent=s.t;$('cx').textContent=s.x;$('free').hidden=!free;
+    [...$('steps').children].forEach((b,i)=>{if(i==k){b.setAttribute('aria-current','step');const p=$('steps');p.scrollLeft=b.offsetLeft-p.offsetLeft-p.clientWidth/2+b.offsetWidth/2}else b.removeAttribute('aria-current')})}
+  c.innerHTML=free?freeScene(W,H):[lifeScene,raceScene,rectScene][k]?.(W,H,u)??(k==7?limitScene(W,H,u):caseScene(W,H,k,u));
+  g.innerHTML=figure(g.clientWidth,g.clientHeight,k,u);
+  $('seek').value=free?0:t;$('play').textContent=on?'Pause':!free&&t>=T?'Nochmals':'Abspielen'}
+
+// ---------- Steuerung
+function tick(n){if(!on)return;const d=Math.max(0,Math.min(.1,(n-last)/1000));last=n;const k=at(t),end=S[k].a+S[k].d;t+=d;
+  if(t>=end&&($('halt').checked||k==N-1)){t=k==N-1?T:end-.001;on=false}
+  draw();if(on)requestAnimationFrame(tick)}
+const play=()=>{if(on){on=false;draw();return}
+  if(free){free=false;t=0}else if(t>=T)t=0;else{const k=at(t),end=S[k].a+S[k].d;if(end-t<.01)t=end}
+  on=true;last=performance.now();requestAnimationFrame(tick)};
+const setFree=()=>{$('fm').value=fm;$('fa').value=fa;$('fs').value=fs};
+const go=i=>{on=false;free=i>=N;if(free)setFree();else t=calm?S[i].a+S[i].d-.001:S[i].a;draw();if(!free&&!calm)play()};
+$('play').onclick=play;
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+$('seek').oninput=e=>{on=false;free=false;t=+e.target.value;draw()};
+$('fm').oninput=e=>{fm=+e.target.value;draw()};
+$('fa').oninput=e=>{fa=+e.target.value;draw()};
+$('fs').oninput=e=>{fs=+e.target.value;draw()};
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;const k=free?N:at(t),n={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1}[e.key];if(n){e.preventDefault();go(Math.max(0,Math.min(N,k+n)))}});
+
+// ---------- Tabelle: Tagesmittel rückwärts summieren
+{const mean=(a,b)=>Math.round((integ(temp,a,b)/(b-a)+TB)*10)/10;let s=0,r='',d=16,prev=0,m;
+while(s<SP){const w=d==16?.5:1;m=mean(d,d+w);prev=s;s+=(m-TB)*w;r+=`<tr><td>${4+d}. Mai${w<1?' (bis 12 Uhr)':''}</td><td>${z(m,1)}</td><td>${z(m-TB,1)}</td><td>${z(w,1)}</td><td>${z(s,1)}</td></tr>`;d--}
+$('tab').innerHTML='<thead><tr>'+['Datum','Mittel (°C)','Mittel − 2','Tage','Summe'].map(h=>`<th>${h}</th>`).join('')+`</tr></thead><tbody>${r}</tbody>`;
+const q=(SP-prev)/(m-TB),x=d+2-q;
+$('ex').textContent=`Rückwärts bis zum ${4+d+2}. Mai, 0 Uhr, sind es ${z(prev,1)} Gradtage. Es fehlen ${z(SP-prev,1)}, das sind ${z(SP-prev,1)} / ${z(m-TB,1)} = ${z(q,2)} Tage. Die Eiablage liegt damit am ${day(x)} gegen ${hour(x)}. Mit der ganzen Kurve gerechnet ist es ${hour(XE)}.`;}
+
+const ro=new ResizeObserver(draw);ro.observe($('c'));ro.observe($('g'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({t,free,fm,fa,fs,halt:$('halt').checked}));
+const start=d=>{if(d&&d.t!=null){({t,free,fm,fa,fs}=d);$('halt').checked=d.halt;setFree();draw()}else if(calm){t=S[0].d-.001;draw()}else play()};
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}</script></body></html>

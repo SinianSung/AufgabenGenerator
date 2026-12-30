@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8">
+<title>Scheitelpunktsform animiert</title>
+<meta name="claude:search" content="Animation für den Mathematikunterricht: Warum verschiebt x − u den Graphen nach rechts? In acht Schritten von der Normalparabel über den Wert der Klammer zur Scheitelpunktsform y = a(x − u)² + v. Mit Abspielen, Zeitleiste und einem Modus, in dem man u, v und a selbst einstellt und den Scheitelpunkt zieht. Quadratische Funktion, Parabel, horizontale Verschiebung, Transformation von Graphen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10181d);--ink:light-dark(#14191c,#eef3f5);--mut:light-dark(#566168,#a3b1b8);--grid:light-dark(#e3e8ea,#27333a);--band:light-dark(#0c4a5b,#0a3541);--f:light-dark(#0b5d8f,#7cc0ee);--g:light-dark(#cf3d1b,#ff7d58);--soft:light-dark(#eaf2f4,#18252c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:27px}p{margin:0;max-width:66ch}
+.w{padding-inline:max(16px,calc((100% - 1200px)/2))}
+header{background:var(--band);color:#fff;padding-block:16px}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px 28px;padding-block:14px 6px}
+#plot{height:clamp(300px,calc(100vh - 235px),560px)}
+svg{display:block;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+svg text{font:500 15px Barlow,system-ui,sans-serif;fill:var(--mut);font-variant-numeric:tabular-nums}
+svg .b{fill:var(--ink);font-weight:600;font-size:17px}svg .big{font-weight:600;font-size:25px}
+svg .f{fill:var(--f);font-weight:600;font-size:17px}svg .g{fill:var(--g);font-weight:600;font-size:17px}
+svg .big.f,svg .big.g{font-size:25px}
+svg .halo{stroke:var(--bg);stroke-width:5px;paint-order:stroke;stroke-linejoin:round}
+#side{display:flex;flex-direction:column;gap:12px}
+#cap{min-height:225px}#cap p{margin-top:8px}
+#fig{flex:1;min-height:222px}
+#bar{padding-block:6px 20px}
+#steps{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+button{font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer;white-space:nowrap;flex:none}
+button[aria-current=step]{background:var(--band);color:#fff}
+#play{background:var(--g);color:light-dark(#fff,#14191c);width:124px}
+:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+.row{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+#seek{flex:1 1 200px}input[type=range]{height:44px;accent-color:var(--g);width:100%;margin:0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--g)}label{display:flex;gap:10px;align-items:center;min-height:44px}
+#free{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px}#free label{white-space:nowrap}#free[hidden]{display:none}
+#calc{background:var(--soft);padding-block:36px}
+#calc>div{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:24px 56px}
+#calc p{margin-top:12px}.eq{font-size:19px;font-weight:600}
+#calc h2+*{margin-top:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:14px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--grid)}th{font-weight:600}
+td.f{color:var(--f);font-weight:600}td.g{color:var(--g);font-weight:600}
+#ex{padding-block:36px}#ex>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 40px;margin-top:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--f)}
+@media(max-width:859px){#stage{grid-template-columns:minmax(0,1fr)}#plot{height:clamp(290px,46vh,480px)}#side{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:4px 20px}#calc>div,#ex>div{grid-template-columns:minmax(0,1fr)}#free{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:559px){#side{display:flex}#cap{min-height:0}#fig{flex:none;height:222px}#free{grid-template-columns:1fr}}
+</style></head><body>
+<header class="w"><h1>Warum x − u nach rechts verschiebt</h1><p>Die Scheitelpunktsform y = a(x − u)² + v, Schritt für Schritt</p></header>
+<main>
+<div class="w"><div id="stage">
+<div id="plot"><svg id="c" role="img" aria-label="Koordinatensystem mit Normalparabel und verschobener Parabel zum aktuellen Schritt"></svg></div>
+<div id="side"><div id="cap" aria-live="polite"><h2 id="ct"></h2><p id="cx"></p></div><div id="fig"><svg id="m" aria-hidden="true"></svg></div></div>
+</div>
+<div id="bar">
+<div class="row"><button id="play">Abspielen</button><input id="seek" type="range" min="0" step="0.05" value="0" aria-label="Zeitleiste"><label><input type="checkbox" id="halt">Nach jedem Schritt anhalten</label></div>
+<div id="free" hidden>
+<label>u<input id="fu" type="range" min="-4" max="5" step="0.5" value="2"></label>
+<label>v<input id="fv" type="range" min="-1" max="5" step="0.5" value="1"></label>
+<label>a<input id="fa" type="range" min="-2" max="2" step="0.1" value="1"></label>
+<label>Stelle x<input id="fx" type="range" min="-5" max="7" step="0.5" value="4"></label></div>
+<div id="steps"></div>
+</div></div>
+<section id="calc" class="w"><div><div><h2>Der Beweis</h2>
+<p>Sei f(x) = x² und g(x) = f(x − u) = (x − u)². Wir nehmen einen beliebigen Punkt (p | f(p)) auf dem Graphen von f und gehen u Einheiten nach rechts, zur Stelle p + u.</p>
+<p class="eq">g(p + u) = f((p + u) − u) = f(p)</p>
+<p>Dort hat g genau dieselbe Höhe. Weil das für jedes p gilt, ist der ganze Graph von g der um u nach rechts verschobene Graph von f. Ist u negativ, geht es nach links.</p>
+<p>Dass f die Quadratfunktion ist, wurde nirgends gebraucht. Die Überlegung gilt für jede Funktion, zum Beispiel auch für f(x) = sin(x) oder f(x) = 2ˣ.</p></div>
+<div><h2>In der Tabelle: dieselben Höhen, 3 Zeilen später</h2><table id="tab"></table></div></div></section>
+<section id="ex" class="w"><h2>Zum Überprüfen</h2><div>
+<div><p>Wo liegt der Scheitelpunkt von y = (x + 5)² − 1?</p><details><summary>Lösung</summary><p>Die Klammer ist 0 bei x = −5. Also S(−5 | −1).</p></details></div>
+<div><p>Eine Normalparabel wird um 4 nach rechts und um 3 nach oben verschoben. Wie lautet die Gleichung?</p><details><summary>Lösung</summary><p>y = (x − 4)² + 3</p></details></div>
+<div><p>Jemand sagt: «Bei x − 3 wird abgezogen, also geht der Graph nach links.» Was antwortest du?</p><details><summary>Lösung</summary><p>Abgezogen wird bei der Eingabe, nicht beim Graphen. Damit die Klammer denselben Wert wie vorher hat, muss x um 3 grösser sein. Jede Höhe erscheint also 3 Einheiten weiter rechts.</p></details></div>
+</div></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i);
+const z=v=>{const r=Math.round(v*100)/100;return String(r===0?0:r).replace('.',',').replace('-','−')};
+const z1=v=>z(Math.round(v*10)/10);
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v)},mix=(a,b,k)=>a+(b-a)*k;
+const U=3,V=2;
+
+// ---------- Drehbuch
+const S=[
+{b:'Normalparabel',d:11,t:'Quadriert wird eine Zahl',x:'Bei y = x² wird die Zahl x quadriert, das Ergebnis ist die Höhe. Am tiefsten Punkt ist die quadrierte Zahl 0, denn kein Quadrat ist kleiner als 0. Dieser Punkt heisst Scheitelpunkt.'},
+{b:'Frage',d:9,t:'Links oder rechts?',x:'Jetzt ersetzen wir x durch x − 3. Der Graph von y = (x − 3)² ist wieder eine Parabel, aber an einem anderen Ort. Minus klingt nach links. Stimmt das? Entscheide dich, bevor es weitergeht.'},
+{b:'Klammer',d:17,t:'Auf die Klammer kommt es an',x:'Quadriert wird nun nicht mehr x, sondern der Wert der Klammer. Wir schreiben ihn unter jedes x. Die 0 steht jetzt unter x = 3, also liegt dort der Scheitelpunkt. Links und rechts davon wachsen die Höhen wie gewohnt: 1, 4, 9.'},
+{b:'Zurückschauen',d:18,t:'Rechnung nach links, Punkt nach rechts',x:'Welche Höhe hat die neue Parabel bei x = 5? Die Klammer schaut 3 zurück, zur Stelle 2, und holt dort die Höhe der alten Parabel: 4. Gezeichnet wird diese Höhe aber bei x = 5. Der alte Punkt landet also 3 weiter rechts.'},
+{b:'Jeder Punkt',d:12,t:'Alle Punkte wandern gleich weit',x:'Das gilt für jede Stelle p. Damit die Klammer wieder p ergibt, muss x um 3 grösser sein, denn (p + 3) − 3 = p. Jeder Punkt rückt um genau 3 nach rechts. Darum bleibt die Form der Parabel gleich.'},
+{b:'Vorzeichen',d:15,t:'Bei x + 3 geht es nach links',x:'Verändern wir u, gleitet die untere Skala mit, und der Scheitelpunkt bleibt immer über ihrer 0. Bei (x + 3)² ist die Klammer 0 für x = −3. Man kann auch x − (−3) schreiben: u ist dann −3.'},
+{b:'Höhe v',d:11,t:'v wirkt erst nach dem Quadrieren',x:'Die Zahl v steht ausserhalb der Klammer. Sie ändert nicht die Eingabe, sondern das fertige Ergebnis: Zu jeder Höhe kommt 2 dazu. Darum verschiebt + 2 so, wie man es erwartet, nach oben.'},
+{b:'Öffnung a',d:14,t:'Der Scheitelpunkt lässt sich ablesen',x:'Der Faktor a macht die Parabel schmaler oder breiter. Der Scheitelpunkt bleibt, denn dort ist die Klammer 0, und a · 0 = 0. Übrig bleibt nur v. Aus y = a(x − u)² + v liest man deshalb direkt ab: S(u | v).'}];
+let T=0;for(const s of S){s.a=T;T+=s.d}
+const N=S.length;
+const freeTxt={t:'Stell deine eigene Parabel ein',x:'Verändere u, v und a oder ziehe den Scheitelpunkt. Mit «Stelle x» prüfst du einzelne Punkte. Bei welchem x ist die Klammer 0? Und findest du eine Parabel, die durch den Ursprung geht und deren Scheitelpunkt bei x = 2 liegt?'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let t=3.2,free=false,on=false,last=0,shown=-1,geo=null;
+$('seek').max=T;
+$('steps').innerHTML=S.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.b}</button>`).join('')+`<button data-i="${N}">Selbst probieren</button>`;
+const at=v=>{let k=N-1;while(k&&v<S[k].a-1e-6)k--;return k};
+
+// ---------- Terme
+const inner=u=>{const r=z1(Math.abs(u));return r==='0'?'x':u>0?`x − ${r}`:`x + ${r}`};
+const term=(a,u,v)=>{const A=z1(a),i=inner(u),w=z1(Math.abs(v));return'y = '+(A==='1'?'':A==='−1'?'−':A+' · ')+(i==='x'?'x²':`(${i})²`)+(w==='0'?'':v>0?` + ${w}`:` − ${w}`)};
+const par=v=>v<0?`(${z(v)})`:z(v);
+
+// ---------- Zeichenhilfen
+const line=(a,b,s)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${s}/>`;
+const text=(x,y,s,c='',a='start',o=1)=>o>0?`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}" opacity="${o}">${s}</text>`:'';
+const poly=(p,s)=>`<path d="M${p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}" ${s}/>`;
+const dot=(p,c,r=7,o=1)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="var(--${c})" opacity="${o}"/>`;
+const ring=(p,o=1)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${mix(26,10,o)}" fill="none" stroke="var(--ink)" stroke-width="2.5" opacity="${o}"/>`;
+const head=(p,dx,dy,c,o=1)=>`<path d="M${p[0]} ${p[1]}l${-dx*11-dy*6} ${-dy*11+dx*6}l${dy*12} ${-dx*12}Z" fill="var(--${c})" opacity="${o}"/>`;
+const arrow=(a,b,c,o=1)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<3)return'';const dx=(b[0]-a[0])/l,dy=(b[1]-a[1])/l;
+  return line(a,l>11?[b[0]-dx*9,b[1]-dy*9]:a,`stroke="var(--${c})" stroke-width="3" opacity="${o}"`)+(l>11?head(b,dx,dy,c,o):'')};
+
+// ---------- Koordinatensystem
+const X0=-5,X1=7;
+function plot(W,H,k,s){
+  const e=(a,b)=>ease((s-a)/(b-a));
+  const q=Math.min(W/15,(H-66)/6.4),ox=W/2-1.5*q,oy=H-66,ym=oy/q;
+  const P=(x,y)=>[ox+x*q,oy-y*q];geo={q,ox,oy};
+  let u=k?U:0,v=0,a=1,o='',top='';
+  if(k==5)u=s<9?mix(3,-3,e(1.2,6)):mix(-3,3,e(11.5,14.2));
+  if(k==6)v=V*e(1.5,4.5);
+  if(k==7){v=V;a=s<4.5?mix(1,2,e(1,3)):mix(2,.5,e(5,8))}
+  if(k==N){u=+$('fu').value;v=+$('fv').value;a=+$('fa').value}
+  const curve=(a,u,v,x0,x1)=>{const p=[];const lo=(0-ox)/q,hi=(W-ox)/q;for(let i=0;i<=240;i++){const x=mix(Math.max(lo,x0),Math.min(hi,x1),i/240),y=a*(x-u)**2+v;if(y<ym+1&&y>-90/q)p.push(P(x,y))}return p};
+  const draw=(p,c,x='',w=3.5)=>p.length>1?poly(p,`fill="none" stroke="var(--${c})" stroke-width="${w}" stroke-linecap="round" ${x}`):'';
+  // Raster
+  for(let x=Math.ceil(-ox/q);x<=(W-ox)/q;x++)o+=line(P(x,0),P(x,ym),'stroke="var(--grid)"');
+  for(let y=1;y<=ym;y++)o+=line([0,oy-y*q],[W,oy-y*q],'stroke="var(--grid)"');
+  o+=line(P(0,-.15),P(0,ym),'stroke="var(--mut)" stroke-width="2"');
+  for(let y=1;y<ym-.3;y++)o+=text(ox-7,oy-y*q+5,y,'halo','end',.9);
+  // alte Parabel
+  const g0=k==0?mix(-3.4,3.4,e(.2,3)):99;
+  o+=draw(curve(1,0,0,-99,g0),'f',k==3?'':k>4?'stroke-dasharray="3 8" opacity=".75"':k==2?'opacity=".45"':'');
+  // neue Parabel
+  let gx=99,go=1,gu=u;
+  if(k<2)go=0;
+  if(k==2)gx=mix(-.6,6.6,e(13,15.8)),go=s>13?1:0;
+  if(k==3)go=.22;
+  if(k==4){gu=U*e(5.2,8.6);go=e(4.4,5.2)}
+  if(go)o+=draw(curve(a,gu,v,-99,gx),'g',`opacity="${go}"`);
+  if(k==1)for(const [c,b,w] of [[-U,1.2,'links?'],[U,2.6,'rechts?']]){const h=e(b,b+1.2);o+=draw(curve(1,c,0,-99,99),'g',`stroke-dasharray="9 8" opacity="${h}"`)+text(...P(c,0).map((n,i)=>i?n-q*1.6:n),w,q<40?'g halo':'g big halo','middle',h)}
+  // x-Achse und Skala der Klammer
+  const row=k<2?0:k==2?1:1;
+  o+=`<rect x="0" y="${oy+1}" width="${W}" height="66" fill="var(--bg)" opacity=".82"/>`;
+  o+=line([0,oy],[W,oy],'stroke="var(--ink)" stroke-width="2.5"');
+  const XE=q<34?6:X1;
+  for(let x=X0;x<=XE;x++)o+=line(P(x,0),[ox+x*q,oy+6],'stroke="var(--ink)" stroke-width="2"')+text(ox+x*q,oy+22,z(x),'b','middle');
+  o+=text(W-6,oy+22,'x','b','end');
+  if(row){
+    const by=oy+52;
+    o+=`<rect x="0" y="${oy+32}" width="${W}" height="30" rx="5" fill="var(--soft)" opacity="${k==2?e(.2,1):1}"/>`;
+    for(let n=Math.ceil(X0-u-1e-9);n<=XE-u+1e-9;n++){const x=n+u,h=k==2?e(1+(x-X0)*.3,1.6+(x-X0)*.3):1;
+      if(n==0)o+=`<circle cx="${ox+x*q}" cy="${oy+47}" r="13" fill="var(--g)" opacity="${k==2?e(5.4,6):1}"/>`;
+      const hot=n==0&&!(k==2&&s<5.7);
+      o+=h>0?`<text x="${ox+x*q}" y="${by}" text-anchor="middle" class="g" opacity="${h}" ${hot?'style="fill:var(--bg)"':''}>${z(n)}</text>`:''}
+    o+=text(W-6,by,inner(u),'g','end',k==2?e(.2,1):1)}
+  // Beschriftung der Kurven
+  const ly=ym*.5,lx=Math.sqrt(ly);
+  if(k==0||k==3||k==4||k==6||k==7&&a>=1||k==2)o+=text(...P(-lx-.25,ly),'y = x²','f halo','end',k==0?e(2.6,3.2):1);
+  if(k==3||k==5||k==2)o+=text(...P(u+lx+.25,ly),term(1,u,0),'g halo','start',k==2?e(14.6,15.6):k==5?clamp(u-2):1);
+  // Schritte
+  let px=null;
+  if(k==0){
+    if(s>3.4){px=s<8.4?mix(-2,2,e(3.8,8)):mix(2,0,e(8.4,9.6));top+=line(P(px,0),P(px,px*px),'stroke="var(--f)" stroke-width="3"')+dot(P(px,px*px),'f',8)}
+    const h=e(9.4,10.2);if(h)top+=ring(P(0,0),h)+text(...P(.35,.45),'Scheitelpunkt','b halo','start',h)}
+  if(k==2){
+    [3,4,2,5,1].forEach((x,i)=>{const b=6.6+i*1.2,h=e(b,b+.8),y=(x-U)**2;if(s<b)return;px=x;
+      top+=line(P(x,0),P(x,y*h),`stroke="var(--g)" stroke-width="3" opacity="${s<b+1.2?1:.35}"`)+dot(P(x,y*h),'g',7,clamp(h*3))});
+    if(s>=13)px=mix(1,3,e(13.6,16));
+    if(s>15.8)top+=ring(P(3,0),e(15.8,16.6))}
+  if(k==3){
+    [[5,.4,1.7],[3,8.6,1],[1,13.2,1]].forEach(([x,b,m],i,A)=>{
+      if(s<b)return;const y=(x-U)**2,end=i<2?A[i+1][1]:99,liv=s<end,w=(p,r)=>ease((s-b-p*m)/(r*m));px=x;
+      if(liv){
+        const l=w(.5,1.1),up=w(1.7,.8),ca=w(2.6,1.2),O=.55*q,arc=[];
+        for(let j=0;j<=30*l;j++){const n=j/30;arc.push([ox+(x-U*n)*q,oy-4*O*n*(1-n)-3])}
+        top+=dot(P(x,0),'ink',6);
+        if(arc.length>1)top+=draw(arc,'g','stroke-dasharray="2 7"',3);
+        if(l>=1){const n=.93;top+=head([ox+(x-U)*q+1,oy-4],-.8,.6,'g')}
+        if(l>.5)top+=text(ox+(x-1.5)*q,oy-O-10,'− 3','g halo','middle',clamp(l*2-1));
+        if(up)top+=line(P(x-U,0),P(x-U,y*up),'stroke="var(--f)" stroke-width="4"')+dot(P(x-U,y*up),'f',8);
+        if(ca&&y){top+=arrow(P(x-U,y),P(mix(x-U,x,ca),y),'g');if(ca>.6)top+=text(...P(x-1.5,y).map((n,j)=>j?n-10:n),'gleiche Höhe','b halo','middle',(ca-.6)*2.5)}
+        if(ca>=1)top+=line(P(x,0),P(x,y),'stroke="var(--g)" stroke-width="3"')+dot(P(x,y),'g',8);
+      }else top+=dot(P(x,y),'g',8)})}
+  if(k==4){
+    const g=U*e(1,4);[-2,-1.5,-1,-.5,0,.5,1,1.5,2].forEach(p=>{const n=P(p,p*p),r=P(p+g,p*p),h=1-e(8.8,9.8)*.75;
+      top+=dot(n,'f',5)+(g?line(n,r,`stroke="var(--g)" stroke-width="2" opacity="${.6*h}"`)+dot(r,'g',6):'')});
+    const h=e(9,10);if(h)top+=arrow(P(0,1.6*0+ym*.86),P(3,ym*.86),'g',h)+text(...P(1.5,ym*.86).map((n,j)=>j?n-10:n),'um 3','g halo','middle',h);px=null}
+  if(k==5){top+=ring(P(u,0));px=u}
+  if(k==6){[-1.5,-1,0,1,1.5].forEach(d=>{const y=d*d;top+=arrow(P(U+d,y),P(U+d,y+v),'g',.75)+dot(P(U+d,y+v),'g',6)});px=5>0?U+1:0}
+  if(k==7){top+=ring(P(U,V))+text(ox+U*q,oy-V*q-20,'S(3 | 2)','b halo','middle',e(8.2,9.2));px=s<8.4?U+1:U;if(px!=U)top+=dot(P(px,a+V),'g',7)}
+  if(k==N){px=+$('fx').value;const y=a*(px-u)**2+v;
+    top+=line(P(px,0),P(px,Math.max(-1,Math.min(ym+1,y))),'stroke="var(--g)" stroke-width="3" stroke-dasharray="4 6"')+dot(P(px,y),'g',8)+ring(P(u,v))+`<circle cx="${ox+u*q}" cy="${oy-v*q}" r="24" fill="transparent" style="cursor:grab"/>`+text(ox+u*q,oy-v*q+(a<0?32:-20),a?`S(${z(u)} | ${z(v)})`:'a = 0: keine Parabel','b halo','middle')}
+  $('c').innerHTML=o+top;$('c').style.touchAction=k==N?'none':'';
+  return{u,v,a,px}}
+
+// ---------- Rechenweg neben dem Bild
+function machine(W,H,k,s,r){
+  const z1=v=>k===N?z(v):String(Math.round(v*10)/10||0).replace('.',',').replace('-','−');
+  const e=(a,b)=>ease((s-a)/(b-a));let o='';
+  if(k==0)o+=text(0,26,'y = x²','big f');
+  else if(k==1)return text(0,26,'y = x²','big f')+text(0,58,'x wird zu x − 3','b','start',e(.4,1.2))+text(0,96,'y = (x − 3)²','big g','start',e(1,1.8));
+  else o+=text(0,26,term(r.a,r.u,r.v),'big g');
+  if(k==5&&r.u<-.05)o+=text(0,54,`= (x − (${z1(r.u)}))²`,'b');
+  if(k==4){const L=[['b','Alter Punkt: Stelle p, Höhe p²',.3],['b','Neue Stelle: x = p + 3',2],['g','Klammer: (p + 3) − 3 = p',4],['b','Höhe: wieder p²',6]];return o+L.map(([c,w,b],i)=>text(0,66+i*32,w,c,'start',e(b,b+.8))).join('')}
+  if(r.px==null)return o;
+  const x=r.px,i=x-r.u,sq=i*i,y=r.a*sq+r.v,full=k>5;
+  const nd=[[z1(x),'x','ink']];const op=[];
+  if(k>0){op.push(r.u<0?`+ ${z1(-r.u)}`:`− ${z1(r.u)}`);nd.push([z1(i),'Klammer','g'])}
+  op.push('hoch 2');nd.push([z1(sq),full?'Quadrat':'Höhe y',k?'g':'f']);
+  if(full){const A=z1(r.a),w=z1(Math.abs(r.v));op.push((A==='1'?'':'· '+A.replace(/^(−.*)$/,'($1)')+' ')+(r.v<0?'− ':'+ ')+w);nd.push([z1(y),'Höhe y','g'])}
+  const bw=Math.min(62,W/nd.length-14),gap=nd.length>1?(W-bw-2)/(nd.length-1):0,yy=90,bh=44;
+  nd.forEach(([w,l,c],n)=>{const X=1+n*gap;
+    o+=`<rect x="${X}" y="${yy}" width="${bw}" height="${bh}" rx="6" fill="var(--soft)" stroke="var(--${c})" stroke-width="2"/>`+text(X+bw/2,yy+29,w,'b','middle')+text(X+bw/2,yy+bh+20,l,'','middle');
+    if(n){o+=arrow([X-gap+bw+3,yy+bh/2],[X-3,yy+bh/2],'mut')+(n===3?text(W-1,yy-10,op[2],'b','end'):text(X-(gap-bw)/2,yy-10,op[n-1],'b','middle'))}});
+  const R=v=>Math.round(v*10)/10,ok=Math.abs(x*2-Math.round(x*2))<.001&&[r.u,r.v,r.a].every(v=>Math.abs(R(v)-v)<.001);
+  if(ok&&k){const z3=v=>String(Math.round(v*1000)/1000||0).replace('.',',').replace('-','−'),A=z(r.a),pre=A==='1'?'':A+' · ',po=r.v?(r.v<0?' − ':' + ')+z(Math.abs(r.v)):'';
+    o+=text(0,yy+bh+54,`${pre}(${z(x)} ${r.u<0?'+':'−'} ${z(Math.abs(r.u))})²${po}`,'b')+text(0,yy+bh+78,`= ${pre}${i<0?par(i):z(i)}²${po} = ${z3(y)}`,'b')}
+  return o}
+
+// ---------- Ablauf
+function render(){
+  const k=free?N:at(t),s=free?0:t-S[k].a,c=$('c'),m=$('m');
+  if(k!==shown){shown=k;const x=free?freeTxt:S[k];$('ct').textContent=x.t;$('cx').textContent=x.x;$('free').hidden=!free;
+    document.querySelectorAll('#steps button').forEach((b,i)=>{if(i===k){b.setAttribute('aria-current','step');const p=$('steps');p.scrollLeft=b.offsetLeft-p.offsetLeft-(p.clientWidth-b.offsetWidth)/2}else b.removeAttribute('aria-current')})}
+  const r=plot(c.clientWidth||600,c.clientHeight||400,k,s);
+  m.innerHTML=machine(m.clientWidth||300,m.clientHeight||215,k,s,r);
+  if(!free)$('seek').value=t;
+  $('play').textContent=on?'Pause':!free&&t>=T-.01?'Von vorn':'Abspielen'}
+function tick(n){if(!on)return;const d=Math.min(.1,(n-last)/1000);last=n;const k=at(t),end=S[k].a+S[k].d;t+=d;
+  if($('halt').checked&&t>=end-.02){t=end-.02;on=false}
+  if(t>=T){t=T;on=false}
+  render();if(on)requestAnimationFrame(tick)}
+function play(){if(on){on=false;return render()}
+  if(free){free=false;t=0}else if(t>=T-.01)t=0;
+  const k=at(t);if(k<N-1&&S[k].a+S[k].d-t<.03)t=S[k+1].a;
+  on=true;last=performance.now();render();requestAnimationFrame(tick)}
+function go(i){free=i===N;if(!free)t=calm?S[i].a+S[i].d-.02:S[i].a;const was=on;on=!free&&!calm;last=performance.now();render();if(on&&!was)requestAnimationFrame(tick)}
+$('play').onclick=play;
+$('seek').oninput=ev=>{on=false;free=false;t=+ev.target.value;render()};
+$('steps').onclick=ev=>{const b=ev.target.closest('button');if(b)go(+b.dataset.i)};
+$('free').oninput=render;
+addEventListener('keydown',ev=>{if(/INPUT|BUTTON|SUMMARY/.test(ev.target.tagName)||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=free?N:at(t);
+  if(ev.key==='ArrowRight'&&k<N)go(k+1);else if(ev.key==='ArrowLeft'&&k)go(k-1);else if(ev.key===' ')play();else return;ev.preventDefault()});
+let drag=false;
+const pos=ev=>{const b=$('c').getBoundingClientRect();return[(ev.clientX-b.left-geo.ox)/geo.q,(geo.oy-ev.clientY+b.top)/geo.q]};
+$('c').onpointerdown=ev=>{if(!free)return;const p=pos(ev);if(Math.hypot(p[0]-$('fu').value,p[1]-$('fv').value)*geo.q<34){drag=true;$('c').setPointerCapture(ev.pointerId)}};
+$('c').onpointermove=ev=>{if(!drag)return;const p=pos(ev);$('fu').value=p[0];$('fv').value=p[1];render()};
+$('c').onpointerup=$('c').onpointercancel=()=>drag=false;
+$('tab').innerHTML='<thead><tr><th>x</th><th>x²</th><th>x − 3</th><th>(x − 3)²</th></tr></thead><tbody>'+[-2,-1,0,1,2,3,4,5].map(x=>`<tr><td>${z(x)}</td><td class="${x<3?'f':''}">${z(x*x)}</td><td>${z(x-3)}</td><td class="${x>0?'g':''}">${z((x-3)**2)}</td></tr>`).join('')+'</tbody>';
+const ro=new ResizeObserver(render);ro.observe($('c'));ro.observe($('m'));
+render();
+}</script>
+</body></html>

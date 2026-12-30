@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8">
+<title>Regressionsgerade animiert</title>
+<meta name="claude:search" content="Animation für den Mathematikunterricht: Wie entsteht eine Regressionsgerade? In sieben Schritten von Messpunkten über Abweichungen und Quadrate zur Geraden mit der kleinsten Quadratsumme, am Beispiel Oberschenkelknochen und Körpergrösse. Mit Abspielen, Zeitleiste und einem Modus, in dem man die Gerade selbst zieht. Methode der kleinsten Quadrate, lineare Regression, Forensik.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10181d);--ink:light-dark(#14191c,#eef3f5);--mut:light-dark(#566168,#a3b1b8);--grid:light-dark(#e3e8ea,#27333a);--band:light-dark(#0c4a5b,#0a3541);--pt:light-dark(#0b5d8f,#7cc0ee);--red:light-dark(#cf3d1b,#ff7d58);--soft:light-dark(#eaf2f4,#18252c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:27px}p{margin:0;max-width:66ch}
+.w{padding-inline:max(16px,calc((100% - 1200px)/2))}
+header{background:var(--band);color:#fff;padding-block:16px}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px 28px;padding-block:14px 6px}
+#plot{position:relative;height:clamp(300px,calc(100vh - 235px),600px)}
+svg{display:block;width:100%;height:100%;overflow:visible;user-select:none;-webkit-user-select:none}
+svg text{font:500 14px Barlow,system-ui,sans-serif;fill:var(--mut)}svg .b{fill:var(--ink);font-weight:600;font-size:16px}
+#side{display:flex;flex-direction:column;gap:12px}
+#cap{min-height:178px}#cap p{margin-top:8px}
+#fig{flex:1;min-height:230px;position:relative}
+#sum{font-weight:600;font-size:16px;min-height:26px;font-variant-numeric:tabular-nums}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:7px 10px;border-radius:6px;width:176px}
+#bar{padding-block:6px 20px}
+#steps{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+button{font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer;white-space:nowrap;flex:none}
+button[aria-current=step]{background:var(--band);color:#fff}
+#play{background:var(--red);color:light-dark(#fff,#14191c);width:124px}
+:focus-visible{outline:3px solid var(--pt);outline-offset:2px}
+.row{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+#seek{flex:1 1 200px}input[type=range]{height:44px;accent-color:var(--red);width:100%;margin:0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}label{display:flex;gap:8px;align-items:center;min-height:44px}
+#free{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}#free label{white-space:nowrap}
+#free[hidden]{display:none}
+#calc{background:var(--soft);padding-block:36px}
+#calc>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px 48px}
+#calc p{margin-top:12px}.f{font-size:19px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--grid)}th{font-weight:600;vertical-align:bottom;line-height:1.2}tfoot td{font-weight:600;border:0}
+footer{padding-block:20px;color:var(--mut);font-size:15px}footer p{max-width:90ch}
+@media(max-width:859px){#stage{grid-template-columns:minmax(0,1fr)}#plot{height:clamp(290px,46vh,480px)}#side{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:4px 20px}#cap{grid-row:1/3}#calc>div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:559px){#side{display:flex}#cap{min-height:0}#free{grid-template-columns:1fr}table{font-size:13px}#side{order:0}}
+</style></head><body>
+<header class="w"><h1>Wie eine Regressionsgerade entsteht</h1><p>Vom Oberschenkelknochen (Femur) auf die Körpergrösse schliessen</p></header>
+<main>
+<div class="w"><div id="stage">
+<div id="plot"><svg id="c" role="img" aria-label="Streudiagramm: Femurlänge und Körpergrösse mit Gerade"></svg><div id="tip" hidden></div></div>
+<div id="side"><div id="cap" aria-live="polite"><h2 id="ct"></h2><p id="cx"></p></div><div id="sum"></div><div id="fig"><svg id="g" aria-hidden="true"></svg></div></div>
+</div>
+<div id="bar">
+<div class="row"><button id="play">Abspielen</button><input id="seek" type="range" min="0" step="0.05" value="0" aria-label="Zeitleiste"><label><input type="checkbox" id="halt">Nach jedem Schritt anhalten</label></div>
+<div id="free" hidden><label>Höhe<input id="fh" type="range" min="145" max="178" step="0.1"></label><label>Steigung<input id="fm" type="range" min="0" max="5" step="0.02"></label></div>
+<div id="steps"></div>
+</div></div>
+<section id="calc" class="w"><div><div><h2>Zum Nachrechnen</h2>
+<p>Die Gerade mit der kleinsten Quadratsumme muss man nicht durch Probieren suchen. Sie lässt sich direkt aus den Daten berechnen, mit den Mittelwerten x̄ und ȳ.</p>
+<p class="f">m = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)²</p><p id="f1"></p>
+<p class="f">q = ȳ − m · x̄</p><p id="f2"></p></div>
+<div class="scroll" style="overflow-x:auto"><table id="tab"></table></div></div></section>
+</main>
+<footer class="w"><p>Daten: Étienne Rollet, Lyon 1888, 100 Verstorbene (50 Männer, 50 Frauen). Die 10 Personen der Schritte 1 bis 6 sind die Nummern 4, 14, 24, 34 und 44 jeder Gruppe. In der Praxis rechnet man meist mit eigenen Geraden für Männer und Frauen und mit Daten aus einer passenden Bevölkerung.</p></footer>
+<script>{
+const $=i=>document.getElementById(i);
+// [Femur cm, Körpergrösse cm]; Reihenfolge = Nr. 1 bis 50 je Gruppe
+const M=[[39.6,152.0],[41.0,154.0],[41.4,157.0],[43.2,158.0],[44.0,169.0],[44.1,160.0],[42.2,160.0],[43.2,160.0],[43.6,161.0],[42.0,161.0],[44.1,162.0],[43.6,162.0],[43.9,163.0],[44.8,163.0],[47.4,163.0],[44.2,163.0],[43.0,164.0],[41.7,164.0],[45.6,164.0],[44.2,165.0],[45.6,166.0],[47.0,166.0],[46.6,166.0],[43.2,166.0],[45.4,166.0],[46.4,167.0],[46.4,167.0],[44.0,167.0],[44.8,167.0],[44.6,167.0],[45.2,168.0],[48.5,169.0],[49.2,169.0],[47.4,170.0],[44.6,170.0],[45.4,170.0],[48.0,170.0],[44.4,171.0],[47.1,171.0],[43.4,171.0],[46.1,171.0],[47.3,172.0],[46.0,172.0],[47.9,173.0],[48.4,173.0],[47.6,173.0],[48.6,173.0],[48.4,174.0],[48.6,176.0],[50.2,177.0]];
+const F=[[39.6,140.0],[37.4,143.0],[38.2,148.0],[37.6,148.0],[39.0,148.0],[37.8,148.0],[38.6,148.0],[39.9,148.0],[42.1,149.0],[38.4,149.0],[42.6,150.0],[40.6,151.0],[40.8,151.0],[42.0,152.0],[41.6,152.0],[40.9,152.0],[39.4,152.0],[41.2,152.0],[41.2,152.0],[42.1,152.0],[40.4,152.0],[41.5,153.0],[39.6,153.0],[43.3,153.0],[42.6,153.0],[39.8,154.0],[40.9,154.0],[43.4,154.0],[39.4,155.0],[41.3,155.0],[40.5,155.0],[42.0,155.0],[41.4,155.0],[41.4,155.0],[45.4,156.0],[42.8,156.0],[42.1,156.0],[42.7,157.0],[41.2,157.0],[43.8,158.0],[43.8,158.0],[41.8,159.0],[40.4,159.0],[43.3,159.0],[44.3,160.0],[45.0,163.0],[45.8,163.0],[44.9,163.0],[43.9,165.0],[48.0,171.0]];
+const all=[...M.map((p,i)=>({x:p[0],y:p[1],n:i+1,s:'Mann'})),...F.map((p,i)=>({x:p[0],y:p[1],n:i+1,s:'Frau'}))];
+const P=all.filter(p=>p.n%10===4),rest=all.filter(p=>p.n%10!==4);
+const fit=a=>{const n=a.length,X=a.reduce((s,p)=>s+p.x,0)/n,Y=a.reduce((s,p)=>s+p.y,0)/n;let xx=0,xy=0;for(const p of a){xx+=(p.x-X)**2;xy+=(p.x-X)*(p.y-Y)}const m=xy/xx,sse=a.reduce((s,p)=>s+(p.y-Y-m*(p.x-X))**2,0);return{X,Y,m,q:Y-m*X,xx,xy,sse,s:Math.sqrt(sse/(n-2))}};
+const A=fit(P),B=fit(all),z=(v,d=0)=>v.toFixed(d).replace('.',',').replace('-','−');
+const sse=(h,m)=>P.reduce((s,p)=>s+(p.y-h-m*(p.x-A.X))**2,0);
+const inBand=all.filter(p=>Math.abs(p.y-B.q-B.m*p.x)<=2*B.s).length;
+const K=46,E=B.q+B.m*K,G={h:166,m:.9},over=4.1;
+const S=[
+{b:'Daten',d:7,t:'Zehn Personen, zehn Punkte',x:'Von zehn Verstorbenen sind Femurlänge und Körpergrösse bekannt. Jede Person ist ein Punkt. Wer einen längeren Femur hat, ist meist auch grösser. Welche Gerade beschreibt das am besten?'},
+{b:'Abweichung',d:10,t:'Wie weit liegt eine Gerade daneben?',x:'Wir beginnen mit einer geratenen Geraden. Für jeden Punkt messen wir senkrecht die Abweichung: gemessene Grösse minus Grösse laut Gerade.'},
+{b:'Quadrate',d:10,t:'Aus Abweichungen werden Quadrate',x:'An jede Abweichung zeichnen wir ein Quadrat. So heben sich Plus und Minus nicht auf, und grosse Fehler zählen besonders stark. Alle Flächen zusammen ergeben die Quadratsumme.'},
+{b:'Verschieben',d:9,t:'Die Gerade rutscht zum Schwerpunkt',x:'Das Kreuz ist der Schwerpunkt: mittlere Femurlänge und mittlere Grösse. Bei jeder festen Steigung ist die Quadratsumme am kleinsten, wenn die Gerade durch diesen Punkt geht.'},
+{b:'Drehen',d:14,t:'Drehen, bis die Summe minimal ist',x:'Nun dreht sich die Gerade um den Schwerpunkt. Zu jeder Steigung gehört eine Quadratsumme, und diese Werte bilden eine Parabel. Am Scheitel ist die beste Steigung erreicht.'},
+{b:'Gerade',d:9,t:'Das ist die Regressionsgerade',x:'Keine andere Gerade hat für diese zehn Punkte eine kleinere Quadratsumme. Die Steigung sagt: 1 cm mehr Femur bedeutet im Mittel rund 2,5 cm mehr Körpergrösse.'},
+{b:'Schätzen',d:15,t:'Ein Knochen wird gefunden',x:`Mit allen 100 Personen wird die Gerade verlässlicher. Ein Femur von 46,0 cm führt zu einer Grösse von etwa ${z(E)} cm. Im farbigen Streifen (± ${z(2*B.s,1)} cm) liegen ${inBand} der 100 Personen, darum gibt man einen Bereich an.`}];
+let T=0;for(const s of S){s.a=T;T+=s.d}
+const freeTxt={t:'Finde die beste Gerade',x:'Ziehe an den beiden Griffen der Geraden oder benutze die Regler. Wie nahe kommst du an die kleinste mögliche Quadratsumme? Das gestrichelte Quadrat zeigt das Ziel.'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let t=0,free=false,fh=163,fm=1.4,on=false,last=0,shown=-2,sc,cur;
+$('seek').max=T;
+$('steps').innerHTML=S.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.b}</button>`).join('')+'<button data-i="7">Selbst probieren</button>';
+const cl=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=cl(v);return v*v*(3-2*v)},mix=(a,b,k)=>a+(b-a)*k;
+const at=v=>{let k=S.length-1;while(k&&v<S[k].a-1e-6)k--;return k};
+const L=(a,b,c,d,s)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" ${s}/>`;
+const TX=(x,y,s,a='')=>`<text x="${x}" y="${y}" ${a}>${s}</text>`;
+const halo='stroke="var(--bg)" stroke-width="5" paint-order="stroke" stroke-linejoin="round"';
+
+function state(){
+ const k=free?7:at(t),u=free?0:t-S[k].a,e=(a,b)=>ease((u-a)/(b-a));
+ const s={k,u,h:A.Y,m:A.m,line:1,res:i=>1,sq:i=>1,show:1,cen:k>=3&&k<6?1:0,pop:i=>1,rest:0,band:0,pred:0,eq:0};
+ if(k==0){s.line=0;s.show=0;s.pop=i=>e(.3+i*.4,.7+i*.4)}
+ if(k==1){s.h=G.h;s.m=G.m;s.line=e(.3,1.8);s.res=i=>e(2.6+i*.45,3.2+i*.45);s.sq=i=>0}
+ if(k==2){s.h=G.h;s.m=G.m;s.sq=i=>e(1.2+i*.55,1.9+i*.55)}
+ if(k==3){s.m=G.m;s.h=mix(G.h,A.Y,e(3,6.8));s.cen=e(.4,1.4)}
+ if(k==4){s.m=u<6.5?mix(G.m,over,e(2,6.5)):mix(over,A.m,e(7,11.5));s.seen=u<6.5?s.m:over}
+ if(k==5){s.show=1-e(.3,1.6);s.eq=e(1.4,2.4)}
+ if(k==6){s.show=0;s.rest=e(.4,2.6);const r=e(3,4.4);s.m=mix(A.m,B.m,r);s.h=mix(A.Y,B.q+B.m*A.X,r);s.band=e(5,6.2);s.pred=cl((u-7)/4)}
+ if(free){s.h=fh;s.m=fm;s.cen=1}
+ return s}
+
+function draw(){
+ const s=state(),W=$('c').clientWidth,H=$('c').clientHeight;if(!W)return;
+ const l=44,r=8,tp=30,bt=48,x0=36,x1=52,y0=135,y1=185;
+ const X=v=>l+(v-x0)/(x1-x0)*(W-l-r),Y=v=>H-bt-(v-y0)/(y1-y0)*(H-tp-bt),py=(H-tp-bt)/(y1-y0);
+ const f=x=>s.h+s.m*(x-A.X);sc={X,Y,x0,x1,y0,y1,l,r,W,tp,H,bt};cur=s;
+ let o='';
+ for(let v=140;v<=180;v+=10)o+=L(l,Y(v),W-r,Y(v),'stroke="var(--grid)"')+TX(l-8,Y(v)+5,v,'text-anchor="end"');
+ for(let v=36;v<=52;v+=W<480?4:2)o+=L(X(v),H-bt,X(v),H-bt+5,'stroke="var(--mut)"')+TX(X(v),H-bt+21,v,'text-anchor="middle"');
+ o+=L(l,H-bt,W-r,H-bt,'stroke="var(--mut)"')+TX(0,16,'Körpergrösse in cm')+TX(W-r,H-4,'Femurlänge in cm','text-anchor="end"');
+ o+=`<defs><clipPath id="k"><rect x="${l}" y="${tp-4}" width="${W-l-r}" height="${H-tp-bt+4}"/></clipPath></defs>`;
+ if(s.band){const w=2*B.s*s.band;o+=`<polygon points="${X(37)},${Y(f(37)+w)} ${X(51)},${Y(f(51)+w)} ${X(51)},${Y(f(51)-w)} ${X(37)},${Y(f(37)-w)}" fill="var(--pt)" opacity=".15" clip-path="url(#k)"/>`}
+ let sum=0;
+ if(s.show)P.forEach((p,i)=>{const d=p.y-f(p.x),q=s.sq(i),a=s.res(i),px=Math.abs(d)*py;
+  if(q>0){sum+=d*d*q;const w=px*q;o+=`<rect x="${d>0?X(p.x)-w:X(p.x)}" y="${Math.min(Y(p.y),Y(f(p.x)))}" width="${w}" height="${px}" fill="var(--red)" fill-opacity=".2" stroke="var(--red)" stroke-width="1.2" opacity="${s.show}"/>`}
+  if(a>0)o+=L(X(p.x),Y(p.y),X(p.x),mix(Y(p.y),Y(f(p.x)),a),`stroke="var(--red)" stroke-width="3" opacity="${s.show}"`)});
+ if(s.line){const b=mix(37,51,s.line);o+=`<g clip-path="url(#k)">${L(X(37),Y(f(37)),X(b),Y(f(b)),'stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"')}</g>`}
+ const dot=(p,k,a=1)=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${k}" fill="var(--pt)" stroke="var(--bg)" stroke-width="2" opacity="${a}"/>`;
+ if(s.rest)o+=rest.map(p=>dot(p,5.5,s.rest*.75)).join('');
+ o+=P.map((p,i)=>s.pop(i)?dot(p,mix(8,5.5,s.rest)*(1+.6*(1-s.pop(i))),s.pop(i)):'').join('');
+ if(s.cen){const a=X(A.X),b=Y(A.Y);o+=`<g opacity="${s.cen}">`+['stroke="var(--bg)" stroke-width="8"','stroke="var(--ink)" stroke-width="3.5"'].map(q=>L(a-11,b,a+11,b,q)+L(a,b-11,a,b+11,q)).join('')+(s.k==3?L(a+8,b+10,X(46),Y(149)-14,'stroke="var(--ink)"')+TX(X(46),Y(149),'Schwerpunkt',`class="b" ${halo}`)+TX(X(46),Y(149)+19,`(${z(A.X,1)} | ${z(A.Y,1)})`,halo):'')+'</g>'}
+ if(s.k==1&&s.u>7.6||s.k==1&&!on&&s.u>7){const p=P.reduce((a,b)=>b.x<a.x?b:a);o+=TX(X(p.x)+12,(Y(p.y)+Y(f(p.x)))/2+5,z(p.y-f(p.x),1)+' cm',`class="b" ${halo}`)}
+ if(s.eq){const a=47,b=48,yy=Y(f(a));o+=`<g opacity="${s.eq}">`+L(X(a),yy,X(b),yy,'stroke="var(--red)" stroke-width="3"')+L(X(b),yy,X(b),Y(f(b)),'stroke="var(--red)" stroke-width="3"')+TX((X(a)+X(b))/2,yy+19,'1 cm',`text-anchor="middle" class="b" ${halo}`)+TX(X(b)+8,(yy+Y(f(b)))/2+6,z(A.m,2)+' cm',`class="b" ${halo}`)+'</g>'}
+ if(s.pred){const a=cl(s.pred*2),b=cl(s.pred*2-1),e=f(K);o+=L(X(K),H-bt,X(K),mix(H-bt,Y(e),a),'stroke="var(--red)" stroke-width="3"')+(b?L(X(K),Y(e),mix(X(K),l,b),Y(e),'stroke="var(--red)" stroke-width="3"'):'')+TX(X(K)+8,H-bt-10,'46,0 cm',`class="b" ${halo}`)+(b==1?TX(l+8,Y(e)-9,`≈ ${z(e)} cm`,`class="b" ${halo}`):'')}
+ if(free)o+=[38,50].map(x=>`<circle cx="${X(x)}" cy="${Y(f(x))}" r="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="3.5"/>`).join('');
+ $('c').innerHTML=o;$('c').style.cursor=free?'grab':'';$('c').style.touchAction=free?'none':'';
+ side(s,sum,py);
+ if(shown!==s.k){shown=s.k;const c=free?freeTxt:S[s.k];$('ct').textContent=c.t;$('cx').textContent=c.x;$('free').hidden=!free;for(const b of $('steps').children){if(+b.dataset.i===s.k){b.setAttribute('aria-current','step');const q=$('steps');q.scrollLeft=b.offsetLeft-q.offsetLeft-60}else b.removeAttribute('aria-current')}}
+ if(!free)$('seek').value=t;
+ $('play').textContent=on?'Pause':!free&&t>=T?'Von vorn':'Abspielen'}
+
+function side(s,sum,py){
+ const W=$('g').clientWidth,H=$('g').clientHeight;let o='',txt='';
+ if([2,3,7].includes(s.k)){txt=`Quadratsumme: ${z(sum)} cm²`+(free?` (Minimum ${z(A.sse)})`:'');
+  const q=Math.min(py,(Math.min(W,H)-6)/27),w=Math.sqrt(sum)*q,m=Math.sqrt(A.sse)*q,big=w>Math.min(W,H)-4;
+  const v=big?Math.min(W,H)-4:w;o=`<rect x="2" y="2" width="${v}" height="${v}" fill="var(--red)" fill-opacity=".2" stroke="var(--red)" stroke-width="2"/>`;
+  if(free)o+=`<rect x="2" y="2" width="${m}" height="${m}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>`;
+  if(!free&&w>150)o+=TX(14,26,'alle Quadrate','class="b"')+TX(14,46,'zusammen','class="b"')}
+ if(s.k==4){txt=`Steigung ${z(s.m,2)}: Summe ${z(sum)} cm²`;
+  const l=6,b=H-42,X=m=>l+m/5*(W-l-6),Y=v=>b-v/470*(b-26),v=m=>A.sse+A.xx*(m-A.m)**2,path=(a,c)=>{let d='';for(let i=0;i<=60;i++){const m=mix(a,c,i/60);d+=(i?'L':'M')+X(m)+' '+Y(v(m))}return d};
+  o=L(l,b,W-6,b,'stroke="var(--mut)"')+[0,1,2,3,4,5].map(m=>TX(X(m),b+18,m,'text-anchor="middle"')).join('')+TX(W-6,b+37,'Steigung','text-anchor="end"')+TX(l,14,'Quadratsumme')
+  +`<path d="${path(G.m,Math.max(G.m+.001,s.seen))}" fill="none" stroke="var(--red)" stroke-width="3"/>`
+  +(s.u>11.4?L(X(A.m),Y(A.sse),X(A.m),b,'stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"')+TX(X(A.m),(Y(A.sse)+b)/2+9,`Minimum ${z(A.sse)}`,'dx="10" class="b"'):'')
+  +`<circle cx="${X(s.m)}" cy="${Y(v(s.m))}" r="8" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/>`}
+ if(s.k==5&&s.eq){o=`<g opacity="${s.eq}">`+TX(0,34,`y = ${z(A.m,2)} · x + ${z(A.q,1)}`,'style="font-size:28px;font-weight:600;fill:var(--ink)"')+TX(0,66,'x: Femurlänge in cm')+TX(0,88,'y: geschätzte Körpergrösse in cm')+TX(0,122,`Kleinste Quadratsumme: ${z(A.sse)} cm²`,'class="b"')+'</g>'}
+ if(s.k==6){const w=Math.min(W-4,330),k=w/330; // Femur, liegend, mit Massstab
+  o=`<g transform="translate(2 4) scale(${k})"><path d="M14 40C2 34 2 12 20 9c13-2 21 6 23 14 8-2 13-9 22-9 10 0 12 9 22 13 45 11 130 12 178 3 14-3 20-15 36-16 16-1 25 8 23 19-1 6-5 8-5 12 0 5 4 8 3 15-2 11-14 15-26 12-14-3-20-14-36-17-50-7-125-5-170 3-16 3-22 12-32 9-8-3-7-12-14-17-9-6-20-5-30-10Z" fill="light-dark(#efe3c8,#d9c9a5)" stroke="var(--ink)" stroke-width="2"/><path d="M96 45c50-7 115-8 168-2" fill="none" stroke="light-dark(#cbb98f,#b09c6c)" stroke-width="5" stroke-linecap="round"/>`
+  +Array.from({length:47},(_,i)=>L(6+i*6.91,88,6+i*6.91,i%10?95:102,'stroke="var(--ink)" stroke-width="1.4"')).join('')+L(6,88,324,88,'stroke="var(--ink)" stroke-width="1.4"')+[0,10,20,30,40].map(i=>TX(6+i*6.91,119,i,'text-anchor="middle"')).join('')+'</g>'
+  +(s.pred==1?TX(0,119*k+48,`${z(E-2*B.s)} bis ${z(E+2*B.s)} cm`,'style="font-size:28px;font-weight:600;fill:var(--ink)"')+TX(0,119*k+72,'geschätzte Körpergrösse'):'');
+  if(s.u>4.4)txt=`y = ${z(B.m,2)} · x + ${z(B.q,1)}`}
+ $('g').innerHTML=o;$('sum').textContent=txt}
+
+function tick(n){if(!on)return;const d=Math.min(.1,(n-last)/1000);last=n;const k=at(t),end=S[k].a+S[k].d;t+=d;
+ if(t>=end&&($('halt').checked||k==S.length-1)){t=k==S.length-1?T:end-.001;on=false}
+ draw();if(on)requestAnimationFrame(tick)}
+const play=()=>{if(on){on=false;draw();return}if(free){free=false;t=0}else if(t>=T)t=0;else{const k=at(t),end=S[k].a+S[k].d;if(end-t<.01)t=end}on=true;last=performance.now();requestAnimationFrame(tick)};
+const go=i=>{const was=on;on=false;free=i>6;if(free){$('fh').value=fh;$('fm').value=fm}else t=calm?S[i].a+S[i].d-.001:S[i].a;draw();if(!free&&!calm){on=false;play()}};
+$('play').onclick=play;$('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+$('seek').oninput=e=>{on=false;free=false;t=+e.target.value;draw()};
+$('fh').oninput=e=>{fh=+e.target.value;draw()};$('fm').oninput=e=>{fm=+e.target.value;draw()};
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;const k=free?7:at(t),n={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1}[e.key];if(n){e.preventDefault();go(Math.max(0,Math.min(7,k+n)))}});
+let grab=null;const pos=e=>{const r=$('c').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+$('c').onpointerdown=e=>{if(!free)return hover(e);const[x,y]=pos(e),f=v=>fh+fm*(v-A.X);const hit=[38,50].find(v=>Math.hypot(sc.X(v)-x,sc.Y(f(v))-y)<34);if(hit){grab=hit;$('tip').hidden=true;$('c').setPointerCapture(e.pointerId)}};
+$('c').onpointermove=e=>{if(!grab)return hover(e);const y=pos(e)[1],v=Math.max(136,Math.min(184,sc.y0+(sc.H-sc.bt-y)/(sc.H-sc.tp-sc.bt)*(sc.y1-sc.y0))),o=grab==38?50:38,w=fh+fm*(o-A.X);fm=Math.max(0,Math.min(5,(v-w)/(grab-o)));fh=w+fm*(A.X-o);$('fh').value=fh;$('fm').value=fm;draw()};
+$('c').onpointerup=$('c').onpointercancel=()=>grab=null;$('c').onpointerleave=()=>$('tip').hidden=true;
+function hover(e){const[x,y]=pos(e);let b=null,d=22;for(const p of cur.rest>.5?all:P){const q=Math.hypot(sc.X(p.x)-x,sc.Y(p.y)-y);if(q<d){d=q;b=p}}const n=$('tip');n.hidden=!b;if(b){n.textContent=`${b.s} Nr. ${b.n}: Femur ${z(b.x,1)} cm, Grösse ${z(b.y)} cm`;n.style.left=Math.min(sc.W-180,sc.X(b.x)+14)+'px';n.style.top=Math.max(0,sc.Y(b.y)-62)+'px'}}
+$('tab').innerHTML='<thead><tr>'+['Nr.','Femur x','Grösse y','Laut Gerade','Abwei&shy;chung','Quadrat'].map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+P.map(p=>{const g=A.q+A.m*p.x,d=p.y-g;return`<tr><td>${p.s[0]}&nbsp;${p.n}</td><td>${z(p.x,1)}</td><td>${z(p.y)}</td><td>${z(g,1)}</td><td>${z(d,1)}</td><td>${z(d*d,1)}</td></tr>`}).join('')+`</tbody><tfoot><tr><td colspan="5">Quadratsumme in cm² (Zeilen gerundet)</td><td>${z(A.sse,1)}</td></tr></tfoot>`;
+$('f1').textContent=`= ${z(A.xy,2)} / ${z(A.xx,2)} = ${z(A.m,3)}`;$('f2').textContent=`= ${z(A.Y,1)} − ${z(A.m,3)} · ${z(A.X,2)} = ${z(A.q,1)}`;
+const ro=new ResizeObserver(draw);ro.observe($('c'));ro.observe($('g'));
+const h=window.claude?.hot;h?.snapshot?.(()=>({t,free,fh,fm,halt:$('halt').checked}));
+const start=d=>{if(d&&d.t!=null){({t,free,fh,fm}=d);$('halt').checked=d.halt;$('fh').value=fh;$('fm').value=fm;draw()}else if(calm){t=S[0].d-.001;draw()}else play()};
+if(h?.ready)h.ready(start);else start(h?.data);
+}</script></body></html>

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8">
+<title>Blutspuren-Analyse animiert</title>
+<meta name="claude:search" content="Animation für den Mathematikunterricht: Wie bestimmt man aus Blutflecken, woher sie kamen? In acht Schritten vom elliptischen Fleck über den Auftreffwinkel (sin α = b/l) und den Konvergenzpunkt zur Ursprungshöhe (h = d · tan α), mit der Schwerkraft als Grenze des Modells. Mit Abspielen, Zeitleiste und einem Modus mit eigenen Messwerten. Trigonometrie, Blutspurenmusteranalyse, Forensik.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161112);--ink:light-dark(#1b1415,#f5eeee);--mut:light-dark(#665a5b,#b5a6a7);--grid:light-dark(#e6dfdf,#3a2d2f);--band:light-dark(#6d0f1c,#560c17);--blood:light-dark(#a01325,#e0475a);--line:light-dark(#0b5d8f,#7cc0ee);--soft:light-dark(#f5eeee,#251b1d);--floor:light-dark(#faf6f6,#1e1718)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:27px}p{margin:0;max-width:66ch}
+.w{padding-inline:max(16px,calc((100% - 1200px)/2))}
+header{background:var(--band);color:#fff;padding-block:16px}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px 28px;padding-block:14px 6px}
+#plot{height:clamp(300px,calc(100vh - 235px),600px)}
+svg{display:block;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+svg text{font:500 15px Barlow,system-ui,sans-serif;fill:var(--mut)}
+svg .b{fill:var(--ink);font-weight:600;font-size:17px}svg .big{fill:var(--ink);font-weight:600;font-size:25px}
+svg .l{fill:var(--line);font-weight:600;font-size:17px}svg .r{fill:var(--blood);font-weight:600;font-size:17px}
+svg .halo{stroke:var(--bg);stroke-width:5px;paint-order:stroke;stroke-linejoin:round}
+#side{display:flex;flex-direction:column;gap:12px}
+#cap{min-height:205px}#cap p{margin-top:8px}
+#fig{flex:1;min-height:230px}
+#bar{padding-block:6px 20px}
+#steps{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+button{font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer;white-space:nowrap;flex:none}
+button[aria-current=step]{background:var(--band);color:#fff}
+#play{background:var(--line);color:light-dark(#fff,#14191c);width:124px}
+:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.row{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+#seek{flex:1 1 200px}input[type=range]{height:44px;accent-color:var(--line);width:100%;margin:0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--line)}label{display:flex;gap:10px;align-items:center;min-height:44px}
+#free{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}#free label{white-space:nowrap}#free[hidden]{display:none}
+#calc{background:var(--soft);padding-block:36px}
+#calc>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px 48px}
+#calc p{margin-top:12px}.f{font-size:19px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--grid)}th{font-weight:600;vertical-align:bottom;line-height:1.2}tfoot td{font-weight:600;border:0}
+footer{padding-block:20px;color:var(--mut);font-size:15px}footer p{max-width:90ch}
+@media(max-width:859px){#stage{grid-template-columns:minmax(0,1fr)}#plot{height:clamp(290px,46vh,480px)}#side{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:4px 20px}#calc>div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:559px){#side{display:flex}#cap{min-height:0}#free{grid-template-columns:1fr}table{font-size:14px}}
+</style></head><body>
+<header class="w"><h1>Woher kam das Blut?</h1><p>Mit Sinus und Tangens vom Fleck am Boden zum Ursprung im Raum</p></header>
+<main>
+<div class="w"><div id="stage">
+<div id="plot"><svg id="c" role="img" aria-label="Animierte Zeichnung zum aktuellen Schritt"></svg></div>
+<div id="side"><div id="cap" aria-live="polite"><h2 id="ct"></h2><p id="cx"></p></div><div id="fig"><svg id="g" aria-hidden="true"></svg></div></div>
+</div>
+<div id="bar">
+<div class="row"><button id="play">Abspielen</button><input id="seek" type="range" min="0" step="0.05" value="0" aria-label="Zeitleiste"><label><input type="checkbox" id="halt">Nach jedem Schritt anhalten</label></div>
+<div id="free" hidden>
+<label>Breite b<input id="fb" type="range" min="3" max="10" step="0.1"></label>
+<label>Länge l<input id="fl" type="range" min="3" max="20" step="0.1"></label>
+<label>Distanz d<input id="fd" type="range" min="20" max="200" step="1"></label></div>
+<div id="steps"></div>
+</div></div>
+<section id="calc" class="w"><div><div><h2>Zum Nachrechnen</h2>
+<p>Gemessen werden Breite b und Länge l jedes Flecks sowie die Distanz d vom Fleck zum Konvergenzpunkt. Der dünne Ausläufer am Ende eines Flecks zählt nicht zur Länge.</p>
+<p class="f">sin α = b / l</p><p class="f">h = d · tan α</p><p id="ex"></p></div>
+<div><table id="tab"></table></div></div></section>
+</main>
+<footer class="w"><p>Die Messwerte sind für den Unterricht erfunden. Die Flecken am Boden sind stark vergrössert gezeichnet. Die Beziehung sin α = b / l ist eine Näherung: Echte Tropfen verformen sich beim Aufprall, und je steiler der Winkel, desto stärker wirken sich kleine Messfehler aus. Dass gerade Linien die Höhe überschätzen, zeigt zum Beispiel <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4476491/" style="color:var(--line)">diese Studie zur Blutspuren-Analyse</a>.</p></footer>
+<script>{
+const $=i=>document.getElementById(i);
+const RAD=Math.PI/180,sin=Math.sin,cos=Math.cos,tan=Math.tan;
+const z=(v,d=0)=>v.toFixed(d).replace('.',',').replace('-','−');
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v)},mix=(a,b,k)=>a+(b-a)*k;
+
+// ---------- Fall: fünf Flecken (b, l in mm; Lage in cm; w = Richtung vom Ursprung aus; e = kleine Abweichung der Achse)
+const F=[{w:-64,r:95,b:6.8,l:11.1,e:1},{w:-31,r:130,b:4.8,l:9.7,e:-.8},{w:2,r:105,b:5.4,l:9.6,e:.7},{w:30,r:150,b:5.1,l:10.9,e:-.6},{w:66,r:80,b:6.2,l:9.1,e:1.2}];
+for(const f of F){
+  f.x=f.r*sin(f.w*RAD);f.y=-f.r*cos(f.w*RAD);
+  const q=(f.w+f.e)*RAD;f.ux=-sin(q);f.uy=cos(q);          // Einheitsvektor zurück zum Ursprung
+  f.a=Math.asin(f.b/f.l);
+}
+// Konvergenzpunkt: Punkt mit der kleinsten Summe der Abstandsquadrate zu allen Achsen
+const K=(()=>{let a=0,b=0,c=0,p=0,q=0;for(const f of F){const nx=-f.uy,ny=f.ux,k=nx*f.x+ny*f.y;a+=nx*nx;b+=nx*ny;c+=ny*ny;p+=nx*k;q+=ny*k}const D=a*c-b*b;return{x:(p*c-q*b)/D,y:(a*q-b*p)/D}})();
+for(const f of F){f.d=Math.round(Math.hypot(f.x-K.x,f.y-K.y));f.h=f.d*tan(f.a)}
+const HM=F.reduce((s,f)=>s+f.h,0)/F.length,HMIN=Math.min(...F.map(f=>f.h)),HMAX=Math.max(...F.map(f=>f.h));
+const HT=60;      // angenommene wahre Höhe für das Schwerkraft-Beispiel
+const ONE=2;      // Fleck, an dem die Höhe vorgerechnet wird
+const A0=Math.asin(5.4/9.6);
+
+// ---------- Drehbuch
+const S=[
+{b:'Aufprall',d:9,t:'Ein Tropfen trifft schräg auf',x:'Ein fliegender Tropfen ist fast eine Kugel. Trifft er schräg auf den Boden, hinterlässt er keinen Kreis, sondern einen länglichen Fleck: annähernd eine Ellipse. Oben siehst du die Szene von der Seite, unten den Fleck von oben.'},
+{b:'Form',d:12,t:'Je flacher, desto länger',x:'Der Auftreffwinkel α bestimmt die Form. Bei 90° entsteht ein Kreis. Je flacher der Tropfen kommt, desto länger wird der Fleck. Die Breite bleibt gleich, denn sie entspricht im Modell dem Durchmesser des Tropfens.'},
+{b:'Winkel',d:12,t:'Im Fleck steckt ein Dreieck',x:'Die Länge l liegt am Boden, die Breite b steht senkrecht zur Flugrichtung. Zusammen bilden sie ein rechtwinkliges Dreieck mit l als Hypotenuse. Darum gilt sin α = b / l. Der Winkel lässt sich also am Fleck ablesen.'},
+{b:'Richtung',d:10,t:'Fünf Flecken am Boden',x:'Nun schauen wir von oben auf den Tatort. Die Längsachse jedes Flecks zeigt, auf welcher Linie der Tropfen kam. Der Ausläufer zeigt in Flugrichtung, also verlängern wir auf der anderen Seite.'},
+{b:'Konvergenz',d:8,t:'Die Linien treffen sich',x:'Die verlängerten Achsen schneiden sich fast in einem Punkt, dem Konvergenzpunkt. Über dieser Stelle war die Blutquelle. Wie hoch darüber, wissen wir noch nicht.'},
+{b:'Höhe',d:15,t:'Vom Boden in den Raum',x:`Wir kippen die Ansicht. Beim Fleck ${ONE+1} steigt eine Linie mit dem Winkel α schräg auf, bis sie über dem Konvergenzpunkt steht. Es entsteht ein zweites rechtwinkliges Dreieck: Die Distanz d ist bekannt, also ist h = d · tan α.`},
+{b:'Alle fünf',d:12,t:'Fünf Flecken, fünf Höhen',x:`Jeder Fleck liefert eine eigene Schätzung. Sie liegen zwischen ${z(HMIN)} und ${z(HMAX)} cm, weil jede Messung etwas ungenau ist. Der Mittelwert beträgt ${z(HM)} cm. Am Tatort spannt man dafür echte Fäden.`},
+{b:'Schwerkraft',d:13,t:'Tropfen fliegen nicht gerade',x:`In Wirklichkeit zieht die Schwerkraft die Tropfen nach unten, ihre Bahn ist gekrümmt. Sie liegt immer unter der geraden Linie. Unsere ${z(HM)} cm sind darum eher eine Obergrenze: Das Blut kam kaum aus Kopfhöhe einer stehenden Person.`}];
+let T=0;for(const s of S){s.a=T;T+=s.d}
+const N=S.length;
+const freeTxt={t:'Miss deinen eigenen Fleck',x:'Stelle Breite, Länge und Distanz ein. Wann wird die Höhe gross? Und was passiert, wenn b und l fast gleich sind? Dann ändert schon ein Zehntelmillimeter das Ergebnis stark.'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let t=0,free=false,fb=5.4,fl=9.6,fd=105,on=false,last=0,shown=-1;
+$('seek').max=T;
+$('steps').innerHTML=S.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.b}</button>`).join('')+`<button data-i="${N}">Selbst probieren</button>`;
+const at=v=>{let k=N-1;while(k&&v<S[k].a-1e-6)k--;return k};
+
+// ---------- Zeichenhilfen
+const line=(a,b,s)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${s}/>`;
+const text=(x,y,s,c='',a='start',o=1)=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}" opacity="${o}">${s}</text>`;
+const poly=(p,s,close=true)=>`<path d="M${p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}${close?'Z':''}" ${s}/>`;
+const INK='stroke="var(--ink)" stroke-width="2"',BLUE='stroke="var(--line)" stroke-width="2.5" stroke-linecap="round"',DASH='stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 5"';
+// Fleckumriss in lokalen Koordinaten: x längs (Flugrichtung +), y quer; mit Ausläufer
+const stain=(l,b,tail)=>{const p=[];for(let i=0;i<=72;i++){const q=(i/72*360-180)*RAD;let x=l/2*cos(q),y=b/2*sin(q);p.push([x,y])}
+  if(tail){const m=p.findIndex(q=>q[0]>l*.488),e=p.length-1-m;p.splice(m,e-m+1,[l*.5+tail*.3,-b*.055],[l*.5+tail,-b*.015],[l*.5+tail,b*.015],[l*.5+tail*.3,b*.055])}
+  return p};
+const arc=(c,r,a0,a1)=>{const p=[];for(let i=0;i<=24;i++){const q=mix(a0,a1,i/24);p.push([c[0]+r*cos(q),c[1]-r*sin(q)])}return p};
+
+// ---------- Szene 1: Tropfen von der Seite, Fleck von oben
+function dropScene(W,H,k,u){
+  const e=(a,b)=>ease((u-a)/(b-a));
+  let a=A0,run=1,tri=0;
+  if(k==0)run=clamp((u-.8)/5);
+  if(k==1)a=u<4.5?mix(A0,90*RAD,e(.6,3.6)):u<9?mix(90*RAD,20*RAD,e(4.6,8.4)):mix(20*RAD,A0,e(9.4,11.4));
+  if(k==2)tri=1;
+  const b=Math.min(W/4.2,H*.2),l=b/sin(a),sy=H*.56,cx=W/2,ty=sy+H*.24;
+  const back=[-cos(a),-sin(a)],n=[sin(a),-cos(a)];
+  const P=[cx-l/2,sy],Q=[cx+l/2,sy],far=(sy+b*2)/sin(a);
+  const edge=s=>{const c=[cx+n[0]*s*b/2,sy+n[1]*s*b/2],g=-(s*b/2*n[1])/back[1];return[[c[0]+back[0]*g,sy],[c[0]+back[0]*far,c[1]+back[1]*far]]};
+  let o=`<defs><clipPath id="up"><rect x="0" y="0" width="${W}" height="${sy}"/></clipPath></defs>`;
+  const band=k==0?e(6,7):1,e1=edge(1),e2=edge(-1);
+  o+=`<g opacity="${band}">`+poly([e2[0],e2[1],e1[1],e1[0]],'fill="var(--blood)" opacity=".09"')+line(e1[0],e1[1],DASH)+line(e2[0],e2[1],DASH)+'</g>';
+  o+=line([0,sy],[W,sy],'stroke="var(--ink)" stroke-width="3"');
+  o+=text(4,sy-10,'Seitenansicht','halo')+text(4,sy+22,'Fleck von oben','halo');
+  // Tropfen
+  const s0=l/2,start=Math.min(sy/sin(a)*.86,W*.62),s=k==0?mix(start,-s0,run):Math.max(b*.95+s0*.35,s0+b*.25);
+  o+=`<g clip-path="url(#up)"><circle cx="${cx+back[0]*s}" cy="${sy+back[1]*s}" r="${b/2}" fill="var(--blood)" opacity="${k==2?mix(1,.25,e(.3,1.5)):1}"/></g>`;
+  if(k==0&&run<.62&&run>0){const c=[cx+back[0]*(s-b*.75),sy+back[1]*(s-b*.75)],d=[c[0]-back[0]*34,c[1]-back[1]*34];if(s>s0+b)o+=line(c,d,INK)+poly([d,[d[0]+back[0]*12+n[0]*6,d[1]+back[1]*12+n[1]*6],[d[0]+back[0]*12-n[0]*6,d[1]+back[1]*12-n[1]*6]],'fill="var(--ink)"')}
+  // Fleck
+  const grow=k==0?clamp((s0-s)/(2*s0)):1,tail=b*.42*clamp((60*RAD-a)/(25*RAD))*(k==0?e(5.6,6.3):1);
+  if(grow>0){o+=`<clipPath id="gr"><rect x="${cx-l/2-1}" y="${ty-b}" width="${(l+2)*grow+tail}" height="${2*b}"/></clipPath><g clip-path="url(#gr)">`+poly(stain(l,b,tail).map(p=>[cx+p[0],ty+p[1]]),'fill="var(--blood)"')+'</g>';}
+  const dl=k==0?e(6.4,7.4):1;
+  o+=`<g opacity="${dl}">`+line(P,[P[0],ty],DASH)+line(Q,[Q[0],ty],DASH)+'</g>';
+  // Winkel
+  const r=Math.min(46,l*.4),ang=k==0?e(6.8,7.8):1;
+  o+=`<g opacity="${ang}">`+poly([Q,...arc(Q,r,Math.PI,Math.PI-a)],'fill="var(--line)" fill-opacity=".18" stroke="none"')+poly(arc(Q,r,Math.PI,Math.PI-a),`fill="none" ${BLUE}`,false)+text(Q[0]+12,sy-12,`α = ${z(a/RAD)}°`,'l halo')+'</g>';
+  if(tri){
+    const R=[Q[0]+back[0]*l*cos(a),Q[1]+back[1]*l*cos(a)],x=e(.6,2),y=e(2.4,3.6),v=e(4,5);
+    o+=poly([P,Q,R],`fill="var(--line)" fill-opacity="${.12*v}" stroke="var(--line)" stroke-width="2" stroke-opacity="${v}"`);
+    o+=line(P,[mix(P[0],Q[0],x),sy],'stroke="var(--line)" stroke-width="5"');
+    o+=line(P,[mix(P[0],R[0],y),mix(P[1],R[1],y)],'stroke="var(--blood)" stroke-width="5"');
+    const m=[R[0]-back[0]*13,R[1]-back[1]*13],pr=[(P[0]-R[0])/b*13,(P[1]-R[1])/b*13];
+    o+=`<g opacity="${v}">`+poly([[R[0]+pr[0],R[1]+pr[1]],[m[0]+pr[0],m[1]+pr[1]],m],`fill="none" stroke="var(--ink)" stroke-width="1.5"`,false)+'</g>';
+    o+=text((P[0]+Q[0])/2,sy+22,'l','l halo','middle',x)+text((P[0]+R[0])/2-10,(P[1]+R[1])/2-2,'b','r halo','end',y);
+    const by=ty+b/2+16;
+    o+=`<g opacity="${x}">`+line([P[0],by],[Q[0],by],BLUE)+text(cx,by+20,'l = 9,6 mm','l halo','middle')+'</g>';
+    const bx=P[0]-14;o+=`<g opacity="${y}">`+line([bx,ty-b/2],[bx,ty+b/2],'stroke="var(--blood)" stroke-width="2.5"')+`<text x="${cx}" y="${ty+6}" text-anchor="middle" style="fill:var(--bg);font-weight:600;font-size:17px">b = 5,4 mm</text>`+'</g>';
+  }
+  return o}
+
+// ---------- Szene 2: Tatort im Raum, Parallelprojektion mit kippbarer Kamera
+function roomScene(W,H,k,u){
+  const e=(a,b)=>ease((u-a)/(b-a));
+  const tilt=k<5?0:k==5?e(.4,3.6):1,el=mix(90,20,tilt)*RAD,az=mix(0,-24,tilt)*RAD;
+  const raw=(x,y,h=0)=>{const X=x*cos(az)-y*sin(az),Y=x*sin(az)+y*cos(az);return[X,-(Y*sin(el)+h*cos(el))]};
+  const X0=-150,X1=150,Y0=-175,Y1=50;
+  const cs=[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]].map(p=>raw(...p)).concat([raw(K.x,K.y,100)]);
+  const mx=Math.min(...cs.map(p=>p[0])),Mx=Math.max(...cs.map(p=>p[0])),my=Math.min(...cs.map(p=>p[1])),My=Math.max(...cs.map(p=>p[1]));
+  const q=Math.min((W-8)/(Mx-mx),(H-34)/(My-my)),ox=(W-q*(Mx+mx))/2,oy=(H-26-q*(My+my))/2;
+  const pr=(x,y,h=0)=>{const p=raw(x,y,h);return[p[0]*q+ox,p[1]*q+oy]};
+  let o=poly([pr(X0,Y0),pr(X1,Y0),pr(X1,Y1),pr(X0,Y1)],'fill="var(--floor)" stroke="var(--grid)" stroke-width="1.5"');
+  for(let x=X0+50;x<X1;x+=50)o+=line(pr(x,Y0),pr(x,Y1),'stroke="var(--grid)" stroke-width="1.5"');
+  for(let y=Y0+25;y<Y1;y+=50)o+=line(pr(X0,y),pr(X1,y),'stroke="var(--grid)" stroke-width="1.5"');
+  o+=text(4,H-6,tilt<.5?'Boden von oben, Raster 50 cm':'Blick schräg auf den Boden, Raster 50 cm','halo');
+  // Achsen am Boden
+  F.forEach((f,i)=>{
+    const g=k==3?e(3+i*.9,4.6+i*.9):1,len=(f.d+(k<5?38:mix(38,0,tilt)))*g;
+    const dim=k==5?(i==ONE?1:mix(1,.18,e(3.4,4.6))):k>5?.35:1;
+    if(g>0)o+=line(pr(f.x,f.y),pr(f.x+f.ux*len,f.y+f.uy*len),`stroke="var(--line)" stroke-width="2" stroke-dasharray="${k>5?'4 5':'none'}" opacity="${dim}"`)});
+  // Flecken
+  F.forEach((f,i)=>{
+    const a=k==3?e(.3+i*.35,.9+i*.35):1,c=2.7,p=stain(f.l*c,f.b*c,f.b*c*.5).map(v=>pr(f.x-f.ux*v[0]-f.uy*v[1],f.y-f.uy*v[0]+f.ux*v[1]));
+    const m=pr(f.x-f.ux*30,f.y-f.uy*30);
+    o+=`<g opacity="${k==5&&i!=ONE?mix(1,.3,e(3.4,4.6)):a}">`+poly(p,'fill="var(--blood)"')+text(m[0],m[1]+6,i+1,'b halo','middle')+'</g>'});
+  // Konvergenzpunkt
+  const kp=pr(K.x,K.y),kc=k==4?e(1,2):k>4?1:0;
+  if(kc){o+=`<circle cx="${kp[0]}" cy="${kp[1]}" r="${mix(34,9,kc)}" fill="none" stroke="var(--ink)" stroke-width="3" opacity="${kc}"/>`;
+    if(k==4)o+=text(kp[0]+22,kp[1]-20,'Konvergenzpunkt','b halo','start',e(1.8,2.6))}
+  if(k<5)return o;
+  // Senkrechte und Fäden
+  const pole=k==5?e(4,5.4):1,topH=k==5?F[ONE].h:92;
+  const pt=pr(K.x,K.y,topH*pole);
+  if(pole)o+=line(kp,pt,k==5?'stroke="var(--blood)" stroke-width="4"':DASH);
+  F.forEach((f,i)=>{
+    if(k==5&&i!=ONE)return;
+    const g=k==5?e(5.6,8):k==6?(i==ONE?1:e(.6+i*1.1,2+i*1.1)):1;
+    const s=pr(f.x,f.y),z1=pr(mix(f.x,K.x,g),mix(f.y,K.y,g),f.h*g);
+    if(k==5){const v=e(8,9);o+=poly([s,kp,pr(K.x,K.y,f.h)],`fill="var(--line)" opacity="${.12*v}"`)}
+    if(g>0)o+=line(s,z1,`${BLUE} opacity="${k==7?mix(1,.4,e(1,2)):1}"`);
+    if(k==7){const c=[],w=e(1.6+i*.6,4+i*.6);for(let j=0;j<=40*w;j++){const r=1-j/40;c.push(pr(mix(f.x,K.x,r),mix(f.y,K.y,r),r*f.h-(f.h-HT)*r*r))}
+      if(w>0&&c.length>1)o+=poly(c,'fill="none" stroke="var(--blood)" stroke-width="3" stroke-linecap="round"',false)}
+    else if(g>=1&&k==6)o+=`<circle cx="${z1[0]}" cy="${z1[1]}" r="5" fill="var(--line)"/>`});
+  if(k==5){
+    const f=F[ONE],s=pr(f.x,f.y),dd=e(4,5),aa=e(7.6,8.6),hh=e(8.4,9.4),m=pr((f.x+K.x)/2,(f.y+K.y)/2);
+    const pa=[];for(let j=0;j<=20;j++){const w=f.a*j/20,r=26*1.15;pa.push(pr(f.x+(K.x-f.x)/f.d*r*cos(w),f.y+(K.y-f.y)/f.d*r*cos(w),r*sin(w)))}
+    o+=`<g opacity="${aa}">`+poly(pa,`fill="none" ${BLUE}`,false)+text(s[0]-14,s[1]-12,`α = ${z(f.a/RAD,1)}°`,'l halo','end')+'</g>';
+    o+=text(m[0]+14,m[1]+18,`d = ${f.d} cm`,'b halo','start',dd);
+    const c=pr(K.x,K.y,f.h/2);o+=text(c[0]+12,c[1],hh>.98?`h = ${z(f.h)} cm`:'h = ?','r halo','start',pole)}
+  if(k==6){const v=e(7,8.2),p=pr(K.x,K.y,HM);o+=text(p[0]+16,p[1]+6,`im Mittel ${z(HM)} cm`,'b halo','start',v)}
+  if(k==7){const p=pr(K.x,K.y,HM),r=pr(K.x,K.y,HT),v=e(6.6,7.6);
+    o+=text(p[0]+16,p[1]-4,'gerade','l halo','start',e(.6,1.4))+`<g opacity="${v}"><circle cx="${r[0]}" cy="${r[1]}" r="6" fill="var(--blood)"/>`+text(r[0]+16,r[1]+12,'gekrümmt','r halo')+'</g>'}
+  return o}
+
+// ---------- Szene 3: eigene Messwerte
+function freeScene(W,H){
+  const r=Math.min(1,fb/fl),a=Math.asin(r),steep=a>80*RAD,h=fd*tan(a);
+  const hs=steep?fd*tan(80*RAD):h,q=Math.min((W-150)/fd,(H-90)/Math.max(hs,20),3.2),gx=Math.max(20,(W-fd*q)/2-20),gy=H-46;
+  const s=[gx,gy],k=[gx+fd*q,gy],p=[k[0],gy-hs*q];
+  let o=line([0,gy],[W,gy],'stroke="var(--ink)" stroke-width="3"');
+  o+=poly([s,k,p],'fill="var(--line)" opacity=".12"')+line(s,p,BLUE)+line(k,p,'stroke="var(--blood)" stroke-width="4"');
+  const R=Math.min(44,fd*q*.45);
+  o+=poly(arc(s,R,0,a),`fill="none" ${BLUE}`,false)+`<ellipse cx="${s[0]}" cy="${gy}" rx="12" ry="4" fill="var(--blood)"/>`;
+  o+=text(s[0]+R+8,gy-12,`α = ${z(a/RAD,1)}°`,'l halo')+text((s[0]+k[0])/2,gy+26,`d = ${z(fd)} cm`,'b','middle');
+  o+=text(k[0]+10,(gy+p[1])/2,steep?'h = ?':`h = ${z(h)} cm`,'r halo');
+  return o}
+
+// ---------- Nebenfigur
+function figure(W,H,k,u){
+  const e=(a,b)=>ease((u-a)/(b-a));
+  if(k<3){ // Sinuskurve: b/l in Abhängigkeit von α
+    let a=A0;if(k==1)a=u<4.5?mix(A0,90*RAD,e(.6,3.6)):u<9?mix(90*RAD,20*RAD,e(4.6,8.4)):mix(20*RAD,A0,e(9.4,11.4));
+    if(k==0)return'';
+    const hh=Math.min(H,260),x=v=>34+v/90*(W-50),y=v=>hh-30-v*(hh-62),c=[];for(let i=0;i<=90;i+=2)c.push([x(i),y(sin(i*RAD))]);
+    let o=line([34,y(0)],[W-10,y(0)],INK)+line([34,y(0)],[34,y(1)-8],INK)+[0,30,60,90].map(v=>text(x(v),y(0)+20,v+'°','','middle')).join('')+[.5,1].map(v=>text(28,y(v)+5,z(v,v<1?1:0),'','end')+line([34,y(v)],[W-10,y(v)],'stroke="var(--grid)" stroke-width="1.5"')).join('');
+    o+=poly(c,'fill="none" stroke="var(--mut)" stroke-width="2.5"',false)+line([x(a/RAD),y(0)],[x(a/RAD),y(sin(a))],DASH)+line([34,y(sin(a))],[x(a/RAD),y(sin(a))],DASH)+`<circle cx="${x(a/RAD)}" cy="${y(sin(a))}" r="7" fill="var(--line)"/>`;
+    o+=text(34,14,k==2&&u>5?`sin α = 5,4 / 9,6 = ${z(sin(a),3)}, α = ${z(a/RAD,1)}°`:`Verhältnis b / l = ${z(sin(a),2)}`,'b');
+    return o}
+  if(k==3||k==4){ // Messwerte der fünf Flecken
+    const rh=Math.min(46,(H-26)/5);
+    return text(0,14,'Fleck')+text(W*.42,14,'b / l in mm','','middle')+text(W-4,14,'α = arcsin(b / l)','','end')+F.map((f,i)=>{const y=26+rh*(i+.6),v=k==3?e(3+i*.9,4+i*.9):1;
+      return `<g opacity="${v}">`+text(4,y+5,i+1,'b')+text(W*.42,y+5,`${z(f.b,1)} / ${z(f.l,1)}`,'r','middle')+text(W-4,y+5,z(f.a/RAD,1)+'°','l','end')+'</g>'}).join('')}
+  if(k==5){const f=F[ONE];
+    return text(0,24,'h = d · tan α','big','start',e(6,7))+text(0,60,`h = ${f.d} cm · tan ${z(f.a/RAD,1)}°`,'b','start',e(8,9))+text(0,92,`h = ${z(f.h,1)} cm`,'big','start',e(9,10))}
+  if(k==6||k==7){ // Höhen als Punkte auf einer Skala
+    const lo=50,hi=90,x=v=>10+(v-lo)/(hi-lo)*(W-24),y=120;
+    let o=text(0,16,'Geschätzte Höhe in cm')+line([x(lo),y],[x(hi),y],INK)+[50,60,70,80,90].map(v=>line([x(v),y],[x(v),y+6],INK)+text(x(v),y+24,v,'','middle')).join('');
+    F.forEach((f,i)=>{const v=k==7||i==ONE?1:e(1.6+i*1.1,2.2+i*1.1);o+=`<circle cx="${x(f.h)}" cy="${y-14}" r="6" fill="var(--line)" opacity="${.8*v}"/>`});
+    const v=k==7?1:e(7,8.2);o+=`<g opacity="${v}">`+line([x(HM),y-36],[x(HM),y],'stroke="var(--ink)" stroke-width="3"')+text(x(HM),y-44,`Mittel ${z(HM)}`,'b','middle')+'</g>';
+    if(k==7){const w=e(7,8.2);o+=`<g opacity="${w}">`+`<circle cx="${x(HT)}" cy="${y-14}" r="7" fill="var(--blood)"/>`+text(x(HT),y-44,`Beispiel ${HT}`,'r','middle')+text(0,y+62,'Annahme im Beispiel: Die Quelle lag')+text(0,y+82,`in Wirklichkeit auf ${HT} cm.`)+'</g>'}
+    return o}
+  // frei: Fleck von oben mit Rechnung
+  const r=Math.min(1,fb/fl),a=Math.asin(r),q=Math.min((W-20)/24,120/10),cx=W/2,cy=66,steep=a>80*RAD;
+  let o=poly(stain(fl*q,fb*q,a<60*RAD?fb*q*.3:0).map(p=>[cx+p[0],cy+p[1]]),'fill="var(--blood)"');
+  o+=text(0,152,`b = ${z(fb,1)} mm, l = ${z(fl,1)} mm`,'b')+text(0,180,`sin α = ${z(r,3)}, α = ${z(a/RAD,1)}°`,'l');
+  o+=text(0,212,steep?'Fast senkrecht: h unbestimmbar':`h = d · tan α = ${z(fd*tan(a))} cm`,'r');
+  return o}
+
+function draw(){
+  const k=free?N:at(t),u=free?0:t-S[k].a,c=$('c'),g=$('g'),W=c.clientWidth,H=c.clientHeight;
+  if(!W||!H)return;
+  if(shown!==k){shown=k;const s=free?freeTxt:S[k];$('ct').textContent=s.t;$('cx').textContent=s.x;$('free').hidden=!free;
+    [...$('steps').children].forEach((b,i)=>{if(i==k){b.setAttribute('aria-current','step');const p=$('steps');p.scrollLeft=b.offsetLeft-p.offsetLeft-p.clientWidth/2+b.offsetWidth/2}else b.removeAttribute('aria-current')})}
+  c.innerHTML=free?freeScene(W,H):k<3?dropScene(W,H,k,u):roomScene(W,H,k,u);
+  g.innerHTML=figure(g.clientWidth,g.clientHeight,k,u);
+  $('seek').value=free?0:t;$('play').textContent=on?'Pause':!free&&t>=T?'Nochmals':'Abspielen'}
+
+// ---------- Steuerung
+function tick(n){if(!on)return;const d=Math.min(.1,(n-last)/1000);last=n;const k=at(t),end=S[k].a+S[k].d;t+=d;
+  if(t>=end&&($('halt').checked||k==N-1)){t=k==N-1?T:end-.001;on=false}
+  draw();if(on)requestAnimationFrame(tick)}
+const play=()=>{if(on){on=false;draw();return}
+  if(free){free=false;t=0}else if(t>=T)t=0;else{const k=at(t),end=S[k].a+S[k].d;if(end-t<.01)t=end}
+  on=true;last=performance.now();requestAnimationFrame(tick)};
+const setFree=()=>{$('fb').value=fb;$('fl').value=fl;$('fd').value=fd};
+const go=i=>{on=false;free=i>=N;if(free)setFree();else t=calm?S[i].a+S[i].d-.001:S[i].a;draw();if(!free&&!calm)play()};
+$('play').onclick=play;
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+$('seek').oninput=e=>{on=false;free=false;t=+e.target.value;draw()};
+$('fb').oninput=e=>{fb=+e.target.value;if(fl<fb)fl=fb;setFree();draw()};
+$('fl').oninput=e=>{fl=+e.target.value;if(fb>fl)fb=fl;setFree();draw()};
+$('fd').oninput=e=>{fd=+e.target.value;draw()};
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;const k=free?N:at(t),n={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1}[e.key];if(n){e.preventDefault();go(Math.max(0,Math.min(N,k+n)))}});
+
+// ---------- Tabelle
+$('tab').innerHTML='<thead><tr>'+['Fleck','b (mm)','l (mm)','α','d (cm)','h (cm)'].map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+F.map((f,i)=>`<tr><td>${i+1}</td><td>${z(f.b,1)}</td><td>${z(f.l,1)}</td><td>${z(f.a/RAD,1)}°</td><td>${f.d}</td><td>${z(f.h,1)}</td></tr>`).join('')+`</tbody><tfoot><tr><td colspan="5">Mittelwert der Höhen</td><td>${z(HM,1)}</td></tr></tfoot>`;
+{const f=F[ONE];$('ex').textContent=`Fleck ${ONE+1}: sin α = ${z(f.b,1)} / ${z(f.l,1)} = ${z(f.b/f.l,3)}, also α = ${z(f.a/RAD,1)}° und h = ${f.d} cm · tan ${z(f.a/RAD,1)}° = ${z(f.h,1)} cm.`}
+
+const ro=new ResizeObserver(draw);ro.observe($('c'));ro.observe($('g'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({t,free,fb,fl,fd,halt:$('halt').checked}));
+const start=d=>{if(d&&d.t!=null){({t,free,fb,fl,fd}=d);$('halt').checked=d.halt;setFree();draw()}else if(calm){t=S[0].d-.001;draw()}else play()};
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}</script></body></html>
